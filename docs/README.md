@@ -5,8 +5,8 @@ Choose an entry by the task you are trying to complete.
 | Document | Purpose / 用途 |
 | --- | --- |
 | [Main README](../README.md) | English overview, installation, current scope and source map. / 英文概览与项目导航。 |
-| [简体中文](README.zh-CN.md) · [繁體中文（台灣）](README.zh-TW.md) · [日本語](README.ja-JP.md) · [한국어](README.ko-KR.md) | Translated getting-started guides. / 中日韩入门指南。 |
-| [localization.md](localization.md) | Five-language coverage and Taiwan Mandarin terminology. / 五語範圍與台灣華語翻譯原則。 |
+| [简体中文](README.zh-CN.md) · [繁體中文](README.zh-TW.md) · [日本語](README.ja-JP.md) · [한국어](README.ko-KR.md) | Translated getting-started guides. / 中日韩入门指南。 |
+| [localization.md](localization.md) | README languages and interface terminology. / 入門指南同介面用詞。 |
 | [enhanced-broadcasting.md](enhanced-broadcasting.md) | Tools GPU selection, multitrack routing, recording independence and limits. / 增强广播选卡、录制独立性与限制。 |
 | [architecture.md](architecture.md) | OBS integration, explicit GPU binding and worker/IPC boundaries. / 编码架构与进程边界。 |
 | [installer.md](installer.md) | Disk discovery, exact destinations, validation and uninstall design. / 安装器扫描、目标路径及卸载设计。 |
@@ -32,6 +32,6 @@ Implementation entry points are described in [src](../src/README.md), [installer
 
 설치는 언어별 가이드, 구현 수정은 architecture와 src, 검증은 testing과 validation, 인수 및 게시 절차는 releasing을 참고하세요. 테스트 절차와 실제 검증 결과를 구분합니다.
 
-## 繁體中文（台灣）
+## 繁體中文
 
-第一次使用請先看[台灣繁中入門說明](README.zh-TW.md)。要改程式，看 architecture 與 src；要測試或排錯，看 testing 與 validation；要接手發布，看 releasing。翻譯請參考 localization，測試方法與實際驗證結果也請分開記錄。
+第一次用，可以先睇[繁體中文](README.zh-TW.md)，跟住入面嘅步驟裝插件同揀顯示卡。想改程式就由 architecture 同 src 睇起。想知點測試就睇 testing，想知實際試過啲咩就睇 validation。接手發布可以睇 releasing，翻譯用詞就睇 localization。

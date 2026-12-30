@@ -1,9 +1,9 @@
 <p align="right">
-  <a href="../README.md">English</a> · <strong>简体中文</strong> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.ja-JP.md">日本語</a> · <a href="README.ko-KR.md">한국어</a>
+  <a href="../README.md">English</a> · <strong>简体中文</strong> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja-JP.md">日本語</a> · <a href="README.ko-KR.md">한국어</a>
 </p>
 
 <p align="center">
-  <img src="../assets/readme/hero-zh-cn.svg" width="100%" alt="GPU Encoder Bridge：游戏与 OBS 渲染继续使用独显，另外指定 AMD 核显或其他 AMD 显卡编码。">
+  <img src="../assets/readme/diagrams/bridge-zh-cn.svg" width="100%" alt="GPU Encoder Bridge：游戏与 OBS 渲染继续使用独显，另外指定 AMD 核显或其他 AMD 显卡编码。">
 </p>
 
 **[下载 Windows 安装器 →](https://github.com/1728643928/obs-gpu-encoder/releases/download/v0.3.2/GPU-Encoder-Bridge-0.3.2-windows-x64-setup.exe)** · [全部下载](https://github.com/1728643928/obs-gpu-encoder/releases) · [文档索引](README.md) · [问题反馈](https://github.com/1728643928/obs-gpu-encoder/issues)
@@ -16,7 +16,11 @@ GPU Encoder Bridge 在 OBS 原生编码器列表中加入显卡名称，让 AMD 
 
 直播平台、音频、网络连接与开始/停止直播仍由 OBS 负责，无需另开控制软件。
 
-## 为什么会有这个插件
+## <img src="../assets/readme/diagrams/channel-01.svg" width="38" alt="01"> 为什么会有这个插件
+
+<p align="center">
+  <img src="../assets/readme/diagrams/choice.svg" width="100%" alt="原有 AMD H.264 选项按两张实体显卡分开列出。">
+</p>
 
 **电脑里有两张 AMD 显卡，默认编码器列表却没有按显卡分别列出。** 这个项目起源于一台 **Ryzen 7 9700X 核显＋Radeon RX 9060 XT 独显** 的电脑：OBS 默认提供的是 **AMD HW H.264 (AVC)**、**AMD HW H.265 (HEVC)** 这样的 AMD 编码类型，而不是每张实体显卡各一项。OBS 33 的[内置纹理 AMF 编码路径](https://github.com/obsproject/obs-studio/blob/33.0.0/plugins/obs-ffmpeg/texture-amf.cpp#L356-L373)使用 OBS 的渲染显卡。
 
@@ -29,7 +33,7 @@ GPU Encoder Bridge 在 OBS 原生编码器列表中加入显卡名称，让 AMD 
 
 插件会逐张探测 AMD 显卡，列出实际支持的 **显卡型号＋编码格式**，让你明确指定哪张实体显卡编码，OBS 仍使用原来的渲染显卡。
 
-## 在 OBS 里是什么样
+## <img src="../assets/readme/diagrams/channel-02.svg" width="38" alt="02"> 在 OBS 里是什么样
 
 打开 **设置 → 输出 → 高级 → 直播 → 视频编码器**，选择带 **AMF Bridge** 后缀的条目。
 
@@ -50,7 +54,11 @@ GPU Encoder Bridge 在 OBS 原生编码器列表中加入显卡名称，让 AMD 
 
 </details>
 
-## 增强广播也能指定编码显卡
+## <img src="../assets/readme/diagrams/channel-03.svg" width="38" alt="03"> 增强广播也能指定编码显卡
+
+<p align="center">
+  <a href="validation.md#030-enhanced-broadcasting-gpu-binding"><img src="../assets/readme/diagrams/tracks-zh-cn.svg" width="100%" alt="9700X 核显本地 H.264 三轨测试 · 1080p60 / 720p30 / 360p20 · 6000 / 2500 / 160 Kbps"></a>
+</p>
 
 **平台范围：** 这是 OBS 的 **多轨视频（Multitrack Video）** 模式，Twitch 将其称为 **增强广播（Enhanced Broadcasting）**。OBS 33 也为 Amazon IVS、Whowatch、PandaTV 和 Dolby OptiView Real-time 配置了接入，能否使用取决于平台及账号。**YouTube 没有接入这个 OBS 模式**，在普通输出设置中选择显卡名称对应的 AMF Bridge 编码器即可。是否支持 H.264／HEVC／AV1 是另一回事。上游接入不等于本插件已在这些平台完成端到端实测。[平台范围详情](enhanced-broadcasting.md#platform-scope)
 
@@ -62,7 +70,11 @@ GPU Encoder Bridge 在 OBS 原生编码器列表中加入显卡名称，让 AMD 
   <img src="../assets/readme/screenshots/zh-cn/enhanced-gpu-settings.jpg" width="632" alt="0.3.0 实际工具窗口：已勾选强制增强广播编码，并选择 AMD Radeon 核显 GPU 1。">
 </p>
 
-## 已在真实双显卡环境验证
+## <img src="../assets/readme/diagrams/channel-04.svg" width="38" alt="04"> 已在真实双显卡环境验证
+
+<p align="center">
+  <img src="../assets/readme/diagrams/test-zh-cn.svg" width="100%" alt="输入 300 帧，输出 300 包，3 个关键帧。">
+</p>
 
 **渲染：Radeon RX 9060 XT · 编码：Ryzen 7 9700X 核显，H.264**
 
@@ -74,14 +86,22 @@ GPU Encoder Bridge 在 OBS 原生编码器列表中加入显卡名称，让 AMD 
 
 这些是有明确范围的验证记录，不是游戏性能跑分。HEVC/AV1 仅有能力探测，未完成同等级 OBS 直播验收；公网直播平台接收尚未验证。[查看完整验证记录 →](validation.md)
 
-## 可以选择什么
+## <img src="../assets/readme/diagrams/channel-05.svg" width="38" alt="05"> 可以选择什么
+
+<p align="center">
+  <img src="../assets/readme/diagrams/controls-zh-cn.svg" width="100%" alt="设置示例 · H.264 / CBR / 6000 Kbps / 2 s">
+</p>
 
 - **显卡与编码格式。** 每个条目同时显示真实设备及 H.264、HEVC 或 AV1，实际探测成功才提供；直播平台可能进一步限制格式。
 - **熟悉的 OBS 参数。** 支持 CBR/VBR、码率、关键帧间隔，以及速度、均衡、质量预设。
 - **明确绑定设备。** 过滤仅用于间接显示的虚拟别名，真实同型号双卡分别保留；出错不会悄悄换显卡或改为软件编码。
 - **五种语言。** 插件、EXE 安装器与入门文档均提供英文、简体中文、繁体中文（台湾）、日文和韩文。
 
-## 安装并开始直播
+## <img src="../assets/readme/diagrams/channel-06.svg" width="38" alt="06"> 安装并开始直播
+
+<p align="center">
+  <img src="../assets/readme/diagrams/install-zh-cn.svg" width="100%" alt="关闭 OBS、选择安装目录、选卡、开始直播。">
+</p>
 
 1. **关闭 OBS**，下载上方安装器。
 2. 选择语言与 **OBS 根目录**。向导自动查找常见位置，也可扫描全部本地固定磁盘、随时停止，或手动浏览；复制前检查 OBS 33.x x64 及必需 DLL。
@@ -128,7 +148,15 @@ GPU Encoder Bridge 在 OBS 原生编码器列表中加入显卡名称，让 AMD 
 
 </details>
 
-## 支持范围与取舍
+## <img src="../assets/readme/diagrams/channel-07.svg" width="38" alt="07"> 支持范围与取舍
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../assets/readme/diagrams/frames.svg">
+    <img src="../assets/readme/diagrams/frames.gif" width="100%" alt="NV12 帧经系统内存交给独立进程，编码包返回 OBS。">
+  </picture>
+  <br><a href="../assets/readme/diagrams/frames.svg">静态图</a>
+</p>
 
 | 项目 | 当前预览版 |
 | --- | --- |
@@ -140,7 +168,11 @@ GPU Encoder Bridge 在 OBS 原生编码器列表中加入显卡名称，让 AMD 
 
 内部隐藏进程隔离 AMF 初始化、明确绑定编码显卡，再将编码数据返回 OBS。跨卡传输有成本，不保证游戏性能提升。其他显卡、其他 OBS ABI 和公网平台仍需更多验证。[架构](architecture.md) · [测试](testing.md)
 
-## 致谢与借鉴来源
+## <img src="../assets/readme/diagrams/channel-08.svg" width="38" alt="08"> 致谢与借鉴来源
+
+<p align="center">
+  <img src="../assets/readme/diagrams/stack.svg" width="100%" alt="OBS Studio · FFmpeg · AMD AMF">
+</p>
 
 本项目使用或参考了以下开源成果，并明确列出各自涉及的范围。
 
@@ -155,7 +187,11 @@ GPU Encoder Bridge 在 OBS 原生编码器列表中加入显卡名称，让 AMD 
 
 [查看具体参考位置、直接沿用文件与许可证声明 →](../THIRD-PARTY.md)
 
-## 完整开源，可以继续维护
+## <img src="../assets/readme/diagrams/channel-09.svg" width="38" alt="09"> 完整开源，可以继续维护
+
+<p align="center">
+  <img src="../assets/readme/diagrams/source.svg" width="100%" alt="GPU Encoder Bridge · GPL-2.0-or-later">
+</p>
 
 本项目编写的插件、编码进程、安装逻辑、翻译、测试与发版工作流按 **GPL-2.0-or-later** 公开；沿用的第三方组件与文件保留各自上游许可证及声明。没有闭源收费组件、CLA、遥测或在线激活。
 

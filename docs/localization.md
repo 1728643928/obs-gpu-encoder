@@ -1,20 +1,22 @@
-# Language coverage and Taiwan Mandarin
+# README languages and interface terminology
 
-The plugin, installer, homepage, release notes and example UI captures have five language options. English remains the primary project README. OBS selects plugin resources from its UI language; the installer has its own language selector.
+The project has five getting-started guides. English is the main README. The two Chinese links are **简体中文** and **繁體中文**. Keep the existing paths so bookmarks and links from older releases still work. OBS selects plugin resources from its UI language. The installer has its own language selector.
 
-| UI option | OBS locale / homepage | Installer switch |
+| README | OBS locale | Installer switch |
 | --- | --- | --- |
-| English | en-US / ../README.md | /LANG=en |
-| 简体中文 | zh-CN / README.zh-CN.md | /LANG=zh |
-| 繁體中文（台灣） | zh-TW / README.zh-TW.md | /LANG=tw |
-| 日本語 | ja-JP / README.ja-JP.md | /LANG=ja |
-| 한국어 | ko-KR / README.ko-KR.md | /LANG=ko |
+| [English](../README.md) | en-US | /LANG=en |
+| [简体中文](README.zh-CN.md) | zh-CN | /LANG=zh |
+| [繁體中文](README.zh-TW.md) | zh-TW | /LANG=tw |
+| [日本語](README.ja-JP.md) | ja-JP | /LANG=ja |
+| [한국어](README.ko-KR.md) | ko-KR | /LANG=ko |
 
-## Taiwan Mandarin is a separate locale
+## Traditional Chinese README and UI labels
 
-The target is **Taiwan Mandarin written in Traditional Chinese**, not Cantonese. Character conversion alone does not satisfy this locale. Rewrite sentence order, explanations and calls to action as well as vocabulary. Use approachable software language, without forcing slang, phonetic spellings or Cantonese particles. Preserve technical meaning, error conditions, numbers, units and validation limits.
+Write the single Traditional Chinese README in natural conversational Cantonese. Describe what the reader wants to do and use the exact control names from the screenshots for each step. For example, “揀好內顯，再撳 **儲存**。” Use **繁體中文** as the link text everywhere in the README navigation.
 
-| Meaning | Taiwan wording used here |
+The existing zh-TW resources supply the interface shown in the screenshots. Keep their terminology when quoting controls. In prose, introduce a familiar term alongside the label when needed, as in “碼率（介面寫「位元率」）”.
+
+| Meaning | Existing zh-TW terminology |
 | --- | --- |
 | Integrated / discrete GPU | 內顯／獨顯 |
 | Plugin | 外掛 |
@@ -29,22 +31,22 @@ The target is **Taiwan Mandarin written in Traditional Chinese**, not Cantonese.
 | Log file | 記錄檔 |
 | Start Streaming (OBS control) | 開始串流 |
 
-Use **直播** for the creator's activity and **串流** for OBS controls and the transport operation when that reads naturally. Keep OBS navigation labels consistent with the actual upstream zh-TW UI. Do not relabel OBS's own controls or edit screenshots to make them match our preferred wording. GPU model names, codec identifiers, AMF Bridge, persisted IDs, commands and source filenames retain their spelling.
+Use **直播** for the creator's activity and **串流** for OBS controls and the transport operation when that reads naturally. Keep the original screenshots, GPU model names, codec identifiers, AMF Bridge, persisted IDs, commands and filenames.
 
-Project-owned labels and guides are authored here. Inno Setup's standard Traditional Chinese resource is adapted from its pinned upstream translation: preserve the author notices; our change sets the language-selector name to 繁體中文（台灣）. See [THIRD-PARTY.md](../THIRD-PARTY.md).
+The plugin and installer continue to use their existing translations. Preserve the author notices and the original record of the Inno Setup language selector adjustment in [THIRD-PARTY.md](../THIRD-PARTY.md).
 
 ## Review and validation
 
-1. Review the whole Taiwan Mandarin sentence for meaning and natural phrasing; do not approve based only on character conversion.
+1. Read each instruction aloud and check it against the English guide and the actual controls. Verify error conditions, numbers, units, links, commands and the limits of the reported tests.
 2. Keep plugin keys and installer messages synchronized. Preserve every installer placeholder such as %1 and %2.
 3. Run **node scripts/check-locales.mjs**. Build output and installer tests must include zh-TW.
 4. Inspect the actual OBS property labels, Tools dialog, installer selector and discovery page for clipping or incorrect glyphs. Capture genuine UI in the matching language.
 5. Keep historical test records tied to their original versions. A new locale does not broaden GPU, codec or streaming-platform validation.
 
-## 繁體中文（台灣）
+## 繁體中文
 
-這個語系要寫的是台灣人平常會用的華語，不是把簡體字換成繁體字，也不是改寫成粵語。請先讀懂原句，再用自然的句子重寫；可以用「你可以……」「選好後按儲存」「不用另外開程式」這類直接的說法，不必刻意加流行語或語助詞。
+繁體中文入門指南得一份，頁頂嘅連結就寫「繁體中文」。寫正文嗰陣，諗吓平時會點用粵語教人揀卡同開台，讀出嚟順口先算。淨係將簡體字轉做繁體字，好多時連句子都唔順。
 
-專案用詞以內顯、位元率、關鍵影格、設定檔、檔案、資料夾、記憶體、儲存與解除安裝為主。引用 OBS 選單時，請照實際介面標示；顯示卡型號、編碼格式、程式指令與檔名保留原名。請特別確認錯誤條件、數字、單位與 %1／%2 等替代欄位都沒有變動。
+講操作就跟返畫面上嘅選單同掣名。譬如寫「揀好內顯，再撳 **儲存**」，讀者就知要撳邊個掣。顯示卡型號、編碼格式、指令同檔名都要跟足原文。記得對清楚出錯條件、數字、單位同測試範圍。
 
-翻譯完成後，要在 OBS 與安裝程式裡實際看過文字是否完整，再更新繁中範例圖片。五語檢查會確認鍵名與必要欄位，語氣和語意仍需要人工檢閱。
+如果改動介面翻譯，要保留 %1、%2 等佔位符，亦要喺 OBS 同安裝程式度睇吓啲字有冇顯示唔晒。五語檢查會核對鍵名同佔位符，意思啱唔啱、講法順唔順就要靠人睇。

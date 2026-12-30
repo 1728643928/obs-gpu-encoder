@@ -1,35 +1,20 @@
 <p align="right">
-  <strong>English</strong> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.zh-TW.md">繁體中文（台灣）</a> · <a href="docs/README.ja-JP.md">日本語</a> · <a href="docs/README.ko-KR.md">한국어</a>
+  <strong>English</strong> · <a href="docs/README.zh-CN.md">简体中文</a> · <a href="docs/README.zh-TW.md">繁體中文</a> · <a href="docs/README.ja-JP.md">日本語</a> · <a href="docs/README.ko-KR.md">한국어</a>
 </p>
 
 <p align="center">
-  <img src="assets/readme/hero-en.svg" width="100%" alt="GPU Encoder Bridge for OBS: keep the game and OBS rendering on your gaming GPU, and choose an AMD GPU for encoding.">
+  <img src="assets/readme/diagrams/bridge-en.svg" width="100%" alt="GPU Encoder Bridge for OBS: keep the game and OBS rendering on your gaming GPU, and choose an AMD GPU for encoding.">
 </p>
 
 **[Download the Windows installer →](https://github.com/1728643928/obs-gpu-encoder/releases/download/v0.3.2/GPU-Encoder-Bridge-0.3.2-windows-x64-setup.exe)** · [All downloads](https://github.com/1728643928/obs-gpu-encoder/releases) · [Documentation](docs/README.md) · [Report a bug](https://github.com/1728643928/obs-gpu-encoder/issues)
 
 **0.3.2** · Windows x64 · OBS Studio 33.x · AMD AMF · GPL-2.0-or-later
 
-**Choose the encoding GPU by its actual name. Keep OBS on your gaming GPU.**
+**Choose an AMD GPU by name. Keep your game and OBS rendering on the original GPU.**
 
-GPU Encoder Bridge adds native, GPU-named encoders to OBS. Use an AMD iGPU or another AMD card for encoding while the game, display and OBS rendering stay on your gaming GPU. Windows GPU preferences and display cables can stay as they are.
+GPU Encoder Bridge adds a separate encoder entry for each GPU and format that passes its probe. You can encode on integrated graphics or a second AMD card without moving display cables or changing Windows GPU preferences. OBS still handles audio, streaming and the network connection.
 
-OBS still handles your streaming platform, audio, network connection and Start/Stop Streaming buttons. The plugin needs no separate control app.
-
-## Why this plugin exists
-
-**Two AMD GPUs, but no separate GPU choices in the stock encoder list.** This project began with a PC containing a **Ryzen 7 9700X iGPU and a Radeon RX 9060 XT**. In that setup, OBS offered entries such as **AMD HW H.264 (AVC)** and **AMD HW H.265 (HEVC)**, rather than a separate entry for each physical AMD GPU. OBS 33's [built-in texture AMF path](https://github.com/obsproject/obs-studio/blob/33.0.0/plugins/obs-ffmpeg/texture-amf.cpp#L356-L373) uses the OBS rendering adapter.
-
-The goal was to keep the game, display and OBS rendering on the RX 9060 XT while using the 9700X iGPU for encoding, without changing Windows GPU preferences or connecting a display to the iGPU. **That missing independent encoding-GPU choice is why GPU Encoder Bridge was created.**
-
-| Encoder selection in the original setup | Example labels (shortened) |
-| --- | --- |
-| Stock OBS | **AMD HW H.264 (AVC)** — one codec entry without separate GPU model names. |
-| GPU Encoder Bridge | Separate **RX 9060 XT — H.264** and **Radeon(TM) Graphics — H.264** entries, each bound to the named device. |
-
-The plugin probes each AMD GPU and adds the supported **GPU model + codec** combinations. You can explicitly choose which physical GPU does the encoding while OBS keeps its rendering GPU.
-
-## Inside OBS
+## <img src="assets/readme/diagrams/channel-01.svg" width="38" alt="01"> Inside OBS
 
 Open **Settings → Output → Advanced → Streaming → Video Encoder** and choose an entry ending in **AMF Bridge**.
 
@@ -46,42 +31,15 @@ This real 0.3.0-preview capture shows two GPUs and their available formats. **AM
   <img src="assets/readme/screenshots/en/obs-encoder-settings.jpg" width="100%" alt="OBS Advanced Output settings with Radeon integrated graphics selected for H.264, CBR at 6000 Kbps, 2-second keyframes and the Balanced preset.">
 </p>
 
-The selected device is the Ryzen 7 9700X iGPU. The bitrate and preset shown are example values, not a performance result. Screenshots on this page use the English UI. Switch the page language above to see matching Simplified Chinese, Traditional Chinese (Taiwan), Japanese or Korean captures.
+The Ryzen 7 9700X iGPU is selected. The settings shown are examples. Use the language links above for screenshots in other languages.
 
 </details>
 
-## Enhanced Broadcasting
-
-**Platform scope:** this is OBS's **Multitrack Video** mode, called **Enhanced Broadcasting** on Twitch. OBS 33 also configures it for Amazon IVS, Whowatch, PandaTV and Dolby OptiView Real-time; availability depends on the service/account. **YouTube does not use this OBS mode**: select a GPU-named AMF Bridge encoder in normal Output settings. Codec support (H.264/HEVC/AV1) is a separate question. These upstream integrations are not claims of end-to-end service validation for this plugin. [Platform details](docs/enhanced-broadcasting.md#platform-scope)
-
-**Keep Enhanced Broadcasting enabled and choose its encoding GPU separately.** In **Tools → GPU Encoder Bridge: Enhanced Broadcasting**, enable GPU binding, select your iGPU and save. This profile-specific setting replaces every live video track after OBS negotiates the plan, even when its usual encoder dropdown is locked.
-
-Independent recording choices stay unchanged. OBS's own enhanced-stream dump follows the live encoders. Missing GPUs and incompatible plans block startup instead of falling back to another GPU. [Setup, behavior and limits →](docs/enhanced-broadcasting.md)
+## <img src="assets/readme/diagrams/channel-02.svg" width="38" alt="02"> Install and stream
 
 <p align="center">
-  <img src="assets/readme/screenshots/en/enhanced-gpu-settings.jpg" width="632" alt="Actual 0.3.0 Tools dialog with forced Enhanced Broadcasting encoding enabled and AMD Radeon integrated graphics GPU 1 selected. English interface shown.">
+  <img src="assets/readme/diagrams/install-en.svg" width="100%" alt="Close OBS, choose its folder, select the GPU and start streaming.">
 </p>
-
-## Verified on a real two-GPU setup
-
-**Rendering: Radeon RX 9060 XT · Encoding: Ryzen 7 9700X integrated graphics, H.264**
-
-| Check | Observed result |
-| --- | --- |
-| 0.2.0 worker encoding test | 300 input frames → 300 packets, with 3 keyframes at 1080p60. |
-| Earlier OBS local RTMP test | About 47 seconds of video and audio received and decoded; OBS kept rendering on the RX 9060 XT. |
-| 0.2.0 four-language installer checks | Install/uninstall passed in all four language modes; invalid and occupied destinations were rejected. |
-
-These are scoped validation results, not gaming benchmarks. HEVC/AV1 have capability probes, not the same full OBS streaming acceptance. Public-platform receiving has not been validated. [Read the full validation record →](docs/validation.md)
-
-## What you can choose
-
-- **GPU + codec, together.** Entries identify the actual adapter and H.264, HEVC or AV1. Only combinations that pass a real probe are offered; your streaming service may further limit codecs.
-- **Familiar encoder controls.** CBR/VBR, bitrate, keyframe interval and Speed/Balanced/Quality presets, inside OBS.
-- **Explicit device selection.** Display-only virtual aliases are filtered; real identical-model cards remain separate. An error never silently switches to another GPU or software encoding.
-- **Five language options.** English, 简体中文, 繁體中文（台灣）, 日本語 and 한국어 in the plugin, EXE installer and getting-started guides.
-
-## Install and stream
 
 1. **Close OBS** and download the installer above.
 2. Choose a language and your **OBS root folder**. The wizard detects common installations, offers an optional cancellable scan of all local fixed drives, and checks OBS 33.x x64 and its required DLLs.
@@ -106,7 +64,7 @@ The wizard finds an existing OBS installation, offers an optional full scan and 
 <details>
 <summary>Where the installer puts files, and what the disk scan does</summary>
 
-Choose the OBS root, not an arbitrary plugin folder. The installer writes to:
+Select the OBS root folder in the installer. It places these files under that folder.
 
 | Under your OBS root | File |
 | --- | --- |
@@ -128,7 +86,73 @@ To uninstall, close OBS and use GPU Encoder Bridge in Windows Installed Apps, or
 
 </details>
 
-## Compatibility and tradeoffs
+## <img src="assets/readme/diagrams/channel-03.svg" width="38" alt="03"> What you can choose
+
+<p align="center">
+  <img src="assets/readme/diagrams/controls-en.svg" width="100%" alt="Example settings · H.264 / CBR / 6000 Kbps / 2 s">
+</p>
+
+- **GPU + codec, together.** Entries identify the actual adapter and H.264, HEVC or AV1. Only combinations that pass a real probe are offered; your streaming service may further limit codecs.
+- **Encoder controls.** Set CBR or VBR, bitrate, keyframe interval and a Speed, Balanced or Quality preset in OBS.
+- **Explicit device selection.** The list filters display-only virtual aliases and keeps identical physical cards separate. An error never silently switches to another GPU or software encoding.
+- **Five language options.** English, 简体中文, 繁體中文, 日本語 and 한국어 in the plugin, EXE installer and getting-started guides.
+
+## <img src="assets/readme/diagrams/channel-04.svg" width="38" alt="04"> Enhanced Broadcasting
+
+<p align="center">
+  <a href="docs/validation.md#030-enhanced-broadcasting-gpu-binding"><img src="assets/readme/diagrams/tracks-en.svg" width="100%" alt="Local H.264 test on the 9700X iGPU · 1080p60 / 720p30 / 360p20 · 6000 / 2500 / 160 Kbps"></a>
+</p>
+
+Twitch calls OBS’s **Multitrack Video** mode **Enhanced Broadcasting**. OBS 33 also configures this mode for Amazon IVS, Whowatch, PandaTV and Dolby OptiView Real-time. Availability depends on your account and service. **YouTube does not use this mode.** For YouTube, choose a GPU-named AMF Bridge encoder in the usual Output settings. Codec support varies by device and service. End-to-end reception by these platforms remains unverified. [Platform details](docs/enhanced-broadcasting.md#platform-scope)
+
+**Experimental GPU binding.** Keep Enhanced Broadcasting enabled and choose its encoding GPU separately. In **Tools → GPU Encoder Bridge: Enhanced Broadcasting**, enable GPU binding, select your iGPU and save. This profile-specific setting replaces every live video track after OBS negotiates the plan, even when its usual encoder dropdown is locked.
+
+Independent recording choices stay unchanged. OBS's own enhanced-stream dump follows the live encoders. Missing GPUs and incompatible plans block startup instead of falling back to another GPU. [Setup, behavior and limits →](docs/enhanced-broadcasting.md)
+
+<p align="center">
+  <img src="assets/readme/screenshots/en/enhanced-gpu-settings.jpg" width="632" alt="Actual 0.3.0 Tools dialog with forced Enhanced Broadcasting encoding enabled and AMD Radeon integrated graphics GPU 1 selected. English interface shown.">
+</p>
+
+## <img src="assets/readme/diagrams/channel-05.svg" width="38" alt="05"> Verified on a real two-GPU setup
+
+<p align="center">
+  <img src="assets/readme/diagrams/test-en.svg" width="100%" alt="300 input frames, 300 packets, 3 keyframes.">
+</p>
+
+**Rendering: Radeon RX 9060 XT · Encoding: Ryzen 7 9700X integrated graphics, H.264**
+
+| Check | Observed result |
+| --- | --- |
+| 0.2.0 worker encoding test | 300 input frames → 300 packets, with 3 keyframes at 1080p60. |
+| Earlier OBS local RTMP test | About 47 seconds of video and audio received and decoded; OBS kept rendering on the RX 9060 XT. |
+| 0.2.0 four-language installer checks | Install/uninstall passed in all four language modes; invalid and occupied destinations were rejected. |
+
+The tests did not measure game performance. HEVC and AV1 have only been probed for availability. Public-platform reception remains unverified. [Read the full validation record →](docs/validation.md)
+
+## <img src="assets/readme/diagrams/channel-06.svg" width="38" alt="06"> Why this plugin exists
+
+<p align="center">
+  <img src="assets/readme/diagrams/choice.svg" width="100%" alt="One AMD HW H.264 option becomes a choice of two named AMD GPUs.">
+</p>
+
+**Why did OBS show one AMD H.264 option for two GPUs?** This project began with a PC containing a **Ryzen 7 9700X iGPU and a Radeon RX 9060 XT**. In that setup, OBS offered entries such as **AMD HW H.264 (AVC)** and **AMD HW H.265 (HEVC)**, rather than a separate entry for each physical AMD GPU. OBS 33's [built-in texture AMF path](https://github.com/obsproject/obs-studio/blob/33.0.0/plugins/obs-ffmpeg/texture-amf.cpp#L356-L373) uses the OBS rendering adapter.
+
+The goal was to encode on the 9700X iGPU without connecting a display to it. The RX 9060 XT would keep handling the game, display and OBS rendering.
+
+| Encoder selection in the original setup | Example labels (shortened) |
+| --- | --- |
+| Stock OBS | **AMD HW H.264 (AVC)** — one codec entry without separate GPU model names. |
+| GPU Encoder Bridge | Separate **RX 9060 XT — H.264** and **Radeon(TM) Graphics — H.264** entries, each bound to the named device. |
+
+## <img src="assets/readme/diagrams/channel-07.svg" width="38" alt="07"> Compatibility and tradeoffs
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="assets/readme/diagrams/frames.svg">
+    <img src="assets/readme/diagrams/frames.gif" width="100%" alt="NV12 frames move through system memory to the worker. Encoded packets return to OBS.">
+  </picture>
+  <br><a href="assets/readme/diagrams/frames.svg">Static diagram</a>
+</p>
 
 | Area | Current preview |
 | --- | --- |
@@ -138,11 +162,18 @@ To uninstall, close OBS and use GPU Encoder Bridge in Windows Installed Apps, or
 | Other vendors | Intel QSV and NVIDIA NVENC are not implemented. |
 | Frame transfer | System memory → local worker → chosen AMD GPU. Cross-GPU zero-copy is not implemented. |
 
-The hidden worker isolates AMF initialization and binds the selected GPU explicitly; encoded packets return to OBS. This transfer has a cost, so a game-performance improvement is not guaranteed. Other GPUs, other OBS ABI versions and public streaming services need further validation. [Architecture](docs/architecture.md) · [Testing](docs/testing.md)
+The worker isolates AMF initialization and binds the chosen GPU. Transferring frames through system memory costs resources, so game performance can vary. Other GPUs, other OBS ABI versions and public streaming services need further validation. [Architecture](docs/architecture.md) · [Testing](docs/testing.md)
 
-## Acknowledgements and sources
+<a name="acknowledgements-and-sources"></a>
 
-This project builds on the following work. The scope of each reference or reused component is listed explicitly.
+## <img src="assets/readme/diagrams/channel-08.svg" width="38" alt="08"> Acknowledgements and sources
+
+<p align="center">
+  <img src="assets/readme/diagrams/stack.svg" width="100%" alt="OBS Studio · FFmpeg · AMD AMF">
+</p>
+
+<details>
+<summary>Libraries, tools and translation credits</summary>
 
 | Project | What it contributes here |
 | --- | --- |
@@ -155,7 +186,14 @@ This project builds on the following work. The scope of each reference or reused
 
 [Detailed references, reused files and license notices →](THIRD-PARTY.md)
 
-## Open source, ready to continue
+
+</details>
+
+## <img src="assets/readme/diagrams/channel-09.svg" width="38" alt="09"> Open source, ready to continue
+
+<p align="center">
+  <img src="assets/readme/diagrams/source.svg" width="100%" alt="GPU Encoder Bridge · GPL-2.0-or-later">
+</p>
 
 Project-authored plugin, worker, installer logic, translations, tests and release workflow are available under **GPL-2.0-or-later**. Reused components and files retain their upstream licenses and notices. There is no closed paid component, CLA, telemetry or online activation.
 
@@ -179,8 +217,7 @@ For an existing OBS installation, replace **--download-obs** with **--obs-root "
 
 </details>
 
-<details>
-<summary>Repository map</summary>
+### Repository map
 
 | Directory | Start here |
 | --- | --- |
@@ -191,9 +228,7 @@ For an existing OBS installation, replace **--download-obs** with **--obs-root "
 | [data/](data/README.md) | Five OBS locale resources and translation rules. |
 | [docs/](docs/README.md) | Setup, architecture, testing, validation and release handover. |
 | [.github/](.github/AUTOMATION.md) | CI jobs, release permissions and bug-report intake. |
-| [assets/readme/](assets/readme/README.md) | Editable five-language artwork and its dependency-free generator. |
+| [assets/readme/](assets/readme/README.md) | Localized diagrams, screenshots and the original cover generator. |
 | [third-party/](third-party/README.md) | Upstream runtime, toolchain and installer license texts. |
 
 [CHANGELOG.md](CHANGELOG.md) records changes; [version.json](version.json) drives build/release versions. [.gitattributes](.gitattributes) defines line endings and [.gitignore](.gitignore) excludes generated files. Contribution, governance, license and dependency details are linked above.
-
-</details>

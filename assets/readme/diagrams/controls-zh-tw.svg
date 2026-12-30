@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="143" viewBox="0 0 1200 143" role="img" aria-labelledby="title desc">
+<title id="title">H.264 · CBR</title><desc id="desc">設定例子</desc>
+<rect x="0" y="0" width="1200" height="143" rx="20" fill="#e7e2ff" stroke="none" stroke-width="0" /><text x="47" y="58" font-family="'PingFang HK','Noto Sans CJK HK','Microsoft JhengHei',sans-serif" font-size="27" fill="#5546b9" font-weight="700" text-anchor="start" letter-spacing="0" >設定例子</text>
+<text x="48" y="100" font-family="'SFMono-Regular',Consolas,'Liberation Mono',monospace" font-size="25" fill="#151528" font-weight="700" text-anchor="start" letter-spacing="1" >H.264  /  CBR</text>
+<text x="430" y="59" font-family="Arial,Helvetica,'Noto Sans CJK SC','Microsoft YaHei','PingFang SC',sans-serif" font-size="34" fill="#151528" font-weight="700" text-anchor="start" letter-spacing="0" >6000 Kbps</text>
+<g transform="translate(430 94) scale(1)" >
+<rect x="0" y="0" width="280" height="9" rx="4" fill="#c6bee7" stroke="none" stroke-width="0" /><rect x="0" y="0" width="142" height="9" rx="4" fill="#5546b9" stroke="none" stroke-width="0" /><rect x="132" y="-10" width="20" height="29" rx="4" fill="#f7f5eb" stroke="#151528" stroke-width="3" /><path d="M142 -3v14" fill="none" stroke="#151528" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+<text x="850" y="59" font-family="Arial,Helvetica,'Noto Sans CJK SC','Microsoft YaHei','PingFang SC',sans-serif" font-size="34" fill="#151528" font-weight="700" text-anchor="start" letter-spacing="0" >2 s  ·  GOP</text>
+<g transform="translate(850 94) scale(1)" >
+<rect x="0" y="0" width="280" height="9" rx="4" fill="#c6bee7" stroke="none" stroke-width="0" /><rect x="0" y="0" width="64" height="9" rx="4" fill="#ff693b" stroke="none" stroke-width="0" /><rect x="54" y="-10" width="20" height="29" rx="4" fill="#f7f5eb" stroke="#151528" stroke-width="3" /><path d="M64 -3v14" fill="none" stroke="#151528" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+</g>
+
+</svg>

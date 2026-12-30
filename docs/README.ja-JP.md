@@ -1,9 +1,9 @@
 <p align="right">
-  <a href="../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <strong>日本語</strong> · <a href="README.ko-KR.md">한국어</a>
+  <a href="../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <strong>日本語</strong> · <a href="README.ko-KR.md">한국어</a>
 </p>
 
 <p align="center">
-  <img src="../assets/readme/hero-ja.svg" width="100%" alt="GPU Encoder Bridge：ゲームと OBS の描画用 GPU は維持し、エンコード用 AMD GPU を別に選択できます。">
+  <img src="../assets/readme/diagrams/bridge-ja.svg" width="100%" alt="GPU Encoder Bridge：ゲームと OBS の描画用 GPU は維持し、エンコード用 AMD GPU を別に選択できます。">
 </p>
 
 **[Windows インストーラーをダウンロード →](https://github.com/1728643928/obs-gpu-encoder/releases/download/v0.3.2/GPU-Encoder-Bridge-0.3.2-windows-x64-setup.exe)** · [すべての配布物](https://github.com/1728643928/obs-gpu-encoder/releases) · [ドキュメント](README.md) · [不具合報告](https://github.com/1728643928/obs-gpu-encoder/issues)
@@ -16,7 +16,11 @@ GPU Encoder Bridge は GPU 名付きのネイティブエンコーダーを OBS 
 
 配信サービス、音声、ネットワーク、配信開始・停止は引き続き OBS が担当します。別の制御アプリは不要です。
 
-## このプラグインを作った理由
+## <img src="../assets/readme/diagrams/channel-01.svg" width="38" alt="01"> このプラグインを作った理由
+
+<p align="center">
+  <img src="../assets/readme/diagrams/choice.svg" width="100%" alt="H.264 の使用 GPU を名前で選べます。">
+</p>
 
 **AMD GPU が 2 台あっても、標準のエンコーダー一覧では GPU ごとに選べませんでした。** このプロジェクトは **Ryzen 7 9700X 内蔵 GPU と Radeon RX 9060 XT** を搭載した PC がきっかけです。その環境では、OBS は **AMD HW H.264 (AVC)**、**AMD HW H.265 (HEVC)** のような項目を表示し、物理 GPU ごとの項目は表示しませんでした。OBS 33 の[標準テクスチャ AMF 実装](https://github.com/obsproject/obs-studio/blob/33.0.0/plugins/obs-ffmpeg/texture-amf.cpp#L356-L373)は OBS の描画用 GPU を使用します。
 
@@ -29,7 +33,7 @@ GPU Encoder Bridge は GPU 名付きのネイティブエンコーダーを OBS 
 
 各 AMD GPU を検証し、対応する **GPU 名＋コーデック** を一覧に追加します。OBS の描画用 GPU を維持しながら、エンコードする物理 GPU を明示的に選択できます。
 
-## OBS での表示
+## <img src="../assets/readme/diagrams/channel-02.svg" width="38" alt="02"> OBS での表示
 
 **設定 → 出力 → 詳細 → 配信 → 映像エンコーダー**を開き、**AMF Bridge** と付いた項目を選択します。
 
@@ -46,11 +50,15 @@ GPU Encoder Bridge は GPU 名付きのネイティブエンコーダーを OBS 
   <img src="../assets/readme/screenshots/ja/obs-encoder-settings.jpg" width="100%" alt="OBS 詳細出力で Radeon 内蔵 GPU の H.264 を選択。CBR、6000 Kbps、キーフレーム 2 秒、バランスを表示。">
 </p>
 
-選択したデバイスは Ryzen 7 9700X 内蔵 GPU です。ビットレートとプリセットは設定例であり、性能の測定結果ではありません。このページの画像は日本語 UI です。ページの言語を切り替えると、英語、簡体字中国語、台湾向け繁体字中国語、韓国語の画像を確認できます。
+選択したデバイスは Ryzen 7 9700X 内蔵 GPU です。ビットレートとプリセットは設定例であり、性能の測定結果ではありません。このページの画像は日本語 UI です。ページの言語を切り替えると、英語、簡体字中国語、繁体字中国語、韓国語の画像を確認できます。
 
 </details>
 
-## 拡張配信でも GPU を指定
+## <img src="../assets/readme/diagrams/channel-03.svg" width="38" alt="03"> 拡張配信でも GPU を指定
+
+<p align="center">
+  <a href="validation.md#030-enhanced-broadcasting-gpu-binding"><img src="../assets/readme/diagrams/tracks-ja.svg" width="100%" alt="9700X 内蔵 GPU でのローカル H.264 テスト · 1080p60 / 720p30 / 360p20 · 6000 / 2500 / 160 Kbps"></a>
+</p>
 
 **サービスの範囲：** OBS の **Multitrack Video** モードは、Twitch では **Enhanced Broadcasting** と呼ばれます。OBS 33 は Amazon IVS、Whowatch、PandaTV、Dolby OptiView Real-time にも接続設定を持ちますが、利用条件はサービスとアカウントによります。**YouTube はこの OBS モードを使用しません**。通常の出力設定で GPU 名付き AMF Bridge を選択してください。H.264／HEVC／AV1 の対応は別の条件です。上流の接続設定は本プラグインの配信受信検証済みを意味しません。[対応範囲の詳細](enhanced-broadcasting.md#platform-scope)
 
@@ -62,7 +70,11 @@ OBS の拡張配信を有効にしたまま、**ツール → GPU Encoder Bridge
   <img src="../assets/readme/screenshots/ja/enhanced-gpu-settings.jpg" width="632" alt="0.3.0 の実際の設定画面。拡張配信の GPU 固定を有効にし、Radeon 内蔵 GPU 1 を選択。日本語 UI。">
 </p>
 
-## 実際の 2 GPU 環境で確認
+## <img src="../assets/readme/diagrams/channel-04.svg" width="38" alt="04"> 実際の 2 GPU 環境で確認
+
+<p align="center">
+  <img src="../assets/readme/diagrams/test-ja.svg" width="100%" alt="300 フレーム、300 パケット、キーフレーム 3 枚。">
+</p>
 
 **描画：Radeon RX 9060 XT · エンコード：Ryzen 7 9700X 内蔵 GPU、H.264**
 
@@ -74,14 +86,22 @@ OBS の拡張配信を有効にしたまま、**ツール → GPU Encoder Bridge
 
 これらは範囲を限定した検証結果であり、ゲーム性能のベンチマークではありません。HEVC/AV1 は能力検証のみで、同等の OBS 配信テストは未実施です。公開配信サービスでの受信も未検証です。[詳しい検証記録 →](validation.md)
 
-## 選択できるもの
+## <img src="../assets/readme/diagrams/channel-05.svg" width="38" alt="05"> 選択できるもの
+
+<p align="center">
+  <img src="../assets/readme/diagrams/controls-ja.svg" width="100%" alt="設定例 · H.264 / CBR / 6000 Kbps / 2 s">
+</p>
 
 - **GPU とコーデック。** 実際のデバイス名と H.264、HEVC、AV1 を表示します。実機の短いエンコード検証に成功した組み合わせのみ提供し、配信サービス側の制限も適用されます。
 - **使い慣れた設定。** OBS 内で CBR/VBR、ビットレート、キーフレーム間隔、速度・バランス・品質プリセットを設定できます。
 - **明示的なデバイス指定。** 表示専用の仮想アダプターを除外し、実在する同型カードは別々に保持します。失敗時に他の GPU やソフトウェアへ自動変更しません。
-- **5 言語。** プラグイン、EXE と導入ガイドに英語、簡体字中国語、台湾向け繁体字中国語、日本語、韓国語を用意しています。
+- **5 言語。** プラグイン、EXE と導入ガイドに英語、簡体字中国語、繁体字中国語、日本語、韓国語を用意しています。
 
-## インストールして配信
+## <img src="../assets/readme/diagrams/channel-06.svg" width="38" alt="06"> インストールして配信
+
+<p align="center">
+  <img src="../assets/readme/diagrams/install-ja.svg" width="100%" alt="OBS を終了し、フォルダー、GPU を選び、配信を開始。">
+</p>
 
 1. **OBS を終了**し、上のインストーラーをダウンロードします。
 2. 言語と **OBS のルートフォルダー**を選択します。一般的な導入先の自動検出、停止可能な全ローカル固定ドライブ検索、手動参照を利用できます。コピー前に OBS 33.x x64 と必要 DLL を確認します。
@@ -128,7 +148,15 @@ ZIP 内の **obs-plugins** と **data** を OBS ルートに統合します。�
 
 </details>
 
-## 対応範囲とトレードオフ
+## <img src="../assets/readme/diagrams/channel-07.svg" width="38" alt="07"> 対応範囲とトレードオフ
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../assets/readme/diagrams/frames.svg">
+    <img src="../assets/readme/diagrams/frames.gif" width="100%" alt="NV12 フレームをワーカーに渡し、符号化したパケットを OBS に返します。">
+  </picture>
+  <br><a href="../assets/readme/diagrams/frames.svg">静止画</a>
+</p>
 
 | 項目 | 現在のプレビュー |
 | --- | --- |
@@ -140,7 +168,11 @@ ZIP 内の **obs-plugins** と **data** を OBS ルートに統合します。�
 
 非表示のワーカーが AMF 初期化を分離し、指定 GPU を明示的に使用して、圧縮済みパケットを OBS に返します。転送コストがあるため、ゲーム性能の向上は保証しません。他の GPU、OBS ABI、公開配信サービスには追加検証が必要です。[構成](architecture.md) · [テスト](testing.md)
 
-## 謝辞と参照元
+## <img src="../assets/readme/diagrams/channel-08.svg" width="38" alt="08"> 謝辞と参照元
+
+<p align="center">
+  <img src="../assets/readme/diagrams/stack.svg" width="100%" alt="OBS Studio · FFmpeg · AMD AMF">
+</p>
 
 本プロジェクトで利用・参照した成果と、その範囲を示します。
 
@@ -155,7 +187,11 @@ ZIP 内の **obs-plugins** と **data** を OBS ルートに統合します。�
 
 [具体的な参照箇所・再利用ファイル・ライセンス表示 →](../THIRD-PARTY.md)
 
-## 完全な公開ソースから継続開発
+## <img src="../assets/readme/diagrams/channel-09.svg" width="38" alt="09"> 完全な公開ソースから継続開発
+
+<p align="center">
+  <img src="../assets/readme/diagrams/source.svg" width="100%" alt="GPU Encoder Bridge · GPL-2.0-or-later">
+</p>
 
 本プロジェクトで作成したプラグイン、ワーカー、導入ロジック、翻訳、テスト、公開ワークフローを **GPL-2.0-or-later** で提供します。再利用した第三者の部品とファイルは、上流のライセンスと表示を保持します。非公開の有料部品、CLA、テレメトリー、オンライン認証はありません。
 

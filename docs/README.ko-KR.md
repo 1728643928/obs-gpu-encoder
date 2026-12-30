@@ -1,9 +1,9 @@
 <p align="right">
-  <a href="../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文（台灣）</a> · <a href="README.ja-JP.md">日本語</a> · <strong>한국어</strong>
+  <a href="../README.md">English</a> · <a href="README.zh-CN.md">简体中文</a> · <a href="README.zh-TW.md">繁體中文</a> · <a href="README.ja-JP.md">日本語</a> · <strong>한국어</strong>
 </p>
 
 <p align="center">
-  <img src="../assets/readme/hero-ko.svg" width="100%" alt="GPU Encoder Bridge: 게임과 OBS 렌더링은 게임용 GPU에 두고 인코딩할 AMD GPU를 따로 선택합니다.">
+  <img src="../assets/readme/diagrams/bridge-ko.svg" width="100%" alt="GPU Encoder Bridge: 게임과 OBS 렌더링은 게임용 GPU에 두고 인코딩할 AMD GPU를 따로 선택합니다.">
 </p>
 
 **[Windows 설치 프로그램 다운로드 →](https://github.com/1728643928/obs-gpu-encoder/releases/download/v0.3.2/GPU-Encoder-Bridge-0.3.2-windows-x64-setup.exe)** · [모든 다운로드](https://github.com/1728643928/obs-gpu-encoder/releases) · [문서](README.md) · [버그 신고](https://github.com/1728643928/obs-gpu-encoder/issues)
@@ -16,9 +16,13 @@ GPU Encoder Bridge는 GPU 이름이 표시되는 기본 인코더를 OBS에 추�
 
 방송 서비스, 오디오, 네트워크 및 방송 시작·종료는 계속 OBS가 처리합니다. 별도의 제어 앱이 필요하지 않습니다.
 
-## 이 플러그인을 만든 이유
+## <img src="../assets/readme/diagrams/channel-01.svg" width="38" alt="01"> 이 플러그인을 만든 이유
 
-**AMD GPU가 두 개여도 기본 인코더 목록에는 GPU별 선택 항목이 없었습니다.** 이 프로젝트는 **Ryzen 7 9700X 내장 GPU와 Radeon RX 9060 XT**를 함께 사용하는 PC에서 시작했습니다. 그 환경의 OBS에는 **AMD HW H.264 (AVC)**, **AMD HW H.265 (HEVC)**처럼 AMD 인코더와 코덱을 나타내는 항목이 표시되며, 각 물리 GPU의 항목은 따로 표시되지 않았습니다. OBS 33의 [기본 텍스처 AMF 구현](https://github.com/obsproject/obs-studio/blob/33.0.0/plugins/obs-ffmpeg/texture-amf.cpp#L356-L373)은 OBS 렌더링 GPU를 사용합니다.
+<p align="center">
+  <img src="../assets/readme/diagrams/choice.svg" width="100%" alt="H.264 인코더를 GPU 이름으로 구분합니다.">
+</p>
+
+**AMD GPU가 두 개여도 기본 인코더 목록에는 GPU별 선택 항목이 없었습니다.** 이 프로젝트는 **Ryzen 7 9700X 내장 GPU와 Radeon RX 9060 XT**를 함께 사용하는 PC에서 시작했습니다. 그 환경의 OBS에는 **AMD HW H.264 (AVC)**, <strong>AMD HW H.265 (HEVC)</strong>처럼 AMD 인코더와 코덱을 나타내는 항목이 표시되며, 각 물리 GPU의 항목은 따로 표시되지 않았습니다. OBS 33의 [기본 텍스처 AMF 구현](https://github.com/obsproject/obs-studio/blob/33.0.0/plugins/obs-ffmpeg/texture-amf.cpp#L356-L373)은 OBS 렌더링 GPU를 사용합니다.
 
 목표는 **게임, 모니터와 OBS 렌더링을 RX 9060 XT에 유지하고 방송 인코딩은 9700X 내장 GPU에 맡기는 것**이었습니다. Windows GPU 설정이나 모니터 연결을 바꾸거나 내장 GPU에 모니터를 추가로 연결할 필요가 없는 방법입니다. **인코딩 GPU를 독립적으로 선택하기 위해 GPU Encoder Bridge를 만들었습니다.**
 
@@ -29,7 +33,7 @@ GPU Encoder Bridge는 GPU 이름이 표시되는 기본 인코더를 OBS에 추�
 
 각 AMD GPU를 검사하여 지원하는 **GPU 모델＋코덱** 조합을 추가합니다. OBS 렌더링 GPU를 유지하면서 인코딩할 물리 GPU를 명확하게 선택할 수 있습니다.
 
-## OBS에서 보이는 모습
+## <img src="../assets/readme/diagrams/channel-02.svg" width="38" alt="02"> OBS에서 보이는 모습
 
 **설정 → 출력 → 고급 → 방송 → 비디오 인코더**에서 **AMF Bridge**로 끝나는 항목을 선택합니다.
 
@@ -46,11 +50,15 @@ GPU Encoder Bridge는 GPU 이름이 표시되는 기본 인코더를 OBS에 추�
   <img src="../assets/readme/screenshots/ko/obs-encoder-settings.jpg" width="100%" alt="OBS 고급 출력에서 Radeon 내장 GPU H.264와 CBR, 6000 Kbps, 키프레임 2초, 균형 프리셋을 표시합니다.">
 </p>
 
-선택한 장치는 Ryzen 7 9700X 내장 GPU입니다. 비트레이트와 프리셋은 설정 예시이며 성능 측정 결과가 아닙니다. 이 페이지의 이미지는 한국어 UI입니다. 페이지 언어를 바꾸면 영어, 중국어 간체·번체(대만) 또는 일본어 이미지를 볼 수 있습니다.
+선택한 장치는 Ryzen 7 9700X 내장 GPU입니다. 비트레이트와 프리셋은 설정 예시이며 성능 측정 결과가 아닙니다. 이 페이지의 이미지는 한국어 UI입니다. 페이지 언어를 바꾸면 영어, 중국어 간체·번체 또는 일본어 이미지를 볼 수 있습니다.
 
 </details>
 
-## 향상된 방송에서도 GPU 지정
+## <img src="../assets/readme/diagrams/channel-03.svg" width="38" alt="03"> 향상된 방송에서도 GPU 지정
+
+<p align="center">
+  <a href="validation.md#030-enhanced-broadcasting-gpu-binding"><img src="../assets/readme/diagrams/tracks-ko.svg" width="100%" alt="9700X 내장 GPU의 로컬 H.264 테스트 · 1080p60 / 720p30 / 360p20 · 6000 / 2500 / 160 Kbps"></a>
+</p>
 
 **서비스 범위:** OBS의 **Multitrack Video** 모드를 Twitch에서는 **Enhanced Broadcasting**이라고 부릅니다. OBS 33에는 Amazon IVS, Whowatch, PandaTV, Dolby OptiView Real-time 연결 설정도 있지만 사용 가능 여부는 서비스와 계정에 따라 다릅니다. **YouTube는 이 OBS 모드를 사용하지 않습니다.** 일반 출력 설정에서 GPU 이름이 붙은 AMF Bridge 인코더를 선택하세요. H.264/HEVC/AV1 지원은 별도 조건입니다. OBS의 연결 설정이 이 플러그인의 플랫폼별 수신 검증을 의미하지는 않습니다. [서비스 범위 상세](enhanced-broadcasting.md#platform-scope)
 
@@ -62,7 +70,11 @@ OBS의 향상된 방송을 켠 상태에서 **도구 → GPU Encoder Bridge: 향
   <img src="../assets/readme/screenshots/ko/enhanced-gpu-settings.jpg" width="632" alt="0.3.0 실제 설정 창에서 향상된 방송 GPU 고정을 켜고 Radeon 내장 GPU 1을 선택한 모습. 한국어 UI.">
 </p>
 
-## 실제 두 GPU 환경에서 검증
+## <img src="../assets/readme/diagrams/channel-04.svg" width="38" alt="04"> 실제 두 GPU 환경에서 검증
+
+<p align="center">
+  <img src="../assets/readme/diagrams/test-ko.svg" width="100%" alt="300프레임, 300패킷, 키프레임 3개.">
+</p>
 
 **렌더링: Radeon RX 9060 XT · 인코딩: Ryzen 7 9700X 내장 GPU, H.264**
 
@@ -74,14 +86,22 @@ OBS의 향상된 방송을 켠 상태에서 **도구 → GPU Encoder Bridge: 향
 
 검증 범위가 정해진 결과이며 게임 성능 벤치마크가 아닙니다. HEVC/AV1은 기능 확인만 수행했으며 동일한 OBS 방송 검증은 거치지 않았습니다. 공개 방송 서비스의 수신도 검증하지 않았습니다. [전체 검증 기록 →](validation.md)
 
-## 선택할 수 있는 기능
+## <img src="../assets/readme/diagrams/channel-05.svg" width="38" alt="05"> 선택할 수 있는 기능
+
+<p align="center">
+  <img src="../assets/readme/diagrams/controls-ko.svg" width="100%" alt="설정 예시 · H.264 / CBR / 6000 Kbps / 2 s">
+</p>
 
 - **GPU와 코덱을 함께.** 실제 장치 이름과 H.264, HEVC 또는 AV1을 표시합니다. 실제 인코딩 검사에 통과한 조합만 제공하며 방송 서비스가 코덱을 추가로 제한할 수 있습니다.
 - **익숙한 인코더 설정.** OBS 안에서 CBR/VBR, 비트레이트, 키프레임 간격과 속도·균형·품질 프리셋을 설정합니다.
 - **명시적인 장치 지정.** 표시 전용 가상 어댑터는 걸러내고 실제 동일 모델 카드는 각각 유지합니다. 오류가 발생해도 다른 GPU나 소프트웨어 인코딩으로 자동 전환하지 않습니다.
-- **다섯 언어.** 플러그인, EXE 및 시작 가이드에 영어, 중국어 간체·번체(대만), 일본어와 한국어를 제공합니다.
+- **다섯 언어.** 플러그인, EXE 및 시작 가이드에 영어, 중국어 간체·번체, 일본어와 한국어를 제공합니다.
 
-## 설치하고 방송하기
+## <img src="../assets/readme/diagrams/channel-06.svg" width="38" alt="06"> 설치하고 방송하기
+
+<p align="center">
+  <img src="../assets/readme/diagrams/install-ko.svg" width="100%" alt="OBS 종료, 설치 폴더 선택, GPU 선택, 방송 시작.">
+</p>
 
 1. **OBS를 종료**하고 위 설치 프로그램을 다운로드합니다.
 2. 언어와 **OBS 루트 폴더**를 선택합니다. 일반 경로 자동 탐색, 중단 가능한 전체 로컬 고정 드라이브 검색, 직접 경로 지정을 지원합니다. 복사 전에 OBS 33.x x64 및 필수 DLL을 확인합니다.
@@ -128,7 +148,15 @@ ZIP의 **obs-plugins**와 **data** 폴더를 OBS 루트에 합칩니다. 플러�
 
 </details>
 
-## 호환 범위와 고려 사항
+## <img src="../assets/readme/diagrams/channel-07.svg" width="38" alt="07"> 호환 범위와 고려 사항
+
+<p align="center">
+  <picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="../assets/readme/diagrams/frames.svg">
+    <img src="../assets/readme/diagrams/frames.gif" width="100%" alt="워커가 NV12 프레임을 받아 인코딩한 패킷을 OBS에 반환합니다.">
+  </picture>
+  <br><a href="../assets/readme/diagrams/frames.svg">정적 이미지</a>
+</p>
 
 | 항목 | 현재 시험판 |
 | --- | --- |
@@ -140,7 +168,11 @@ ZIP의 **obs-plugins**와 **data** 폴더를 OBS 루트에 합칩니다. 플러�
 
 숨겨진 작업 프로세스가 AMF 초기화를 격리하고 선택한 GPU를 명시적으로 사용하며 인코딩 패킷을 OBS에 돌려줍니다. 전송 비용이 있으므로 게임 성능 향상을 보장하지 않습니다. 다른 GPU, OBS ABI 및 공개 방송 서비스는 추가 검증이 필요합니다. [구조](architecture.md) · [테스트](testing.md)
 
-## 감사 및 참고 출처
+## <img src="../assets/readme/diagrams/channel-08.svg" width="38" alt="08"> 감사 및 참고 출처
+
+<p align="center">
+  <img src="../assets/readme/diagrams/stack.svg" width="100%" alt="OBS Studio · FFmpeg · AMD AMF">
+</p>
 
 이 프로젝트에서 사용하거나 참고한 작업과 각각의 범위를 명시합니다.
 
@@ -155,7 +187,11 @@ ZIP의 **obs-plugins**와 **data** 폴더를 OBS 루트에 합칩니다. 플러�
 
 [구체적인 참고 위치, 재사용 파일 및 라이선스 고지 →](../THIRD-PARTY.md)
 
-## 완전한 공개 소스로 계속 개발
+## <img src="../assets/readme/diagrams/channel-09.svg" width="38" alt="09"> 완전한 공개 소스로 계속 개발
+
+<p align="center">
+  <img src="../assets/readme/diagrams/source.svg" width="100%" alt="GPU Encoder Bridge · GPL-2.0-or-later">
+</p>
 
 이 프로젝트에서 작성한 플러그인, 작업 프로세스, 설치 로직, 번역, 테스트 및 릴리스 워크플로를 **GPL-2.0-or-later**로 공개합니다. 재사용한 제삼자 구성 요소와 파일은 각 상위 프로젝트의 라이선스와 고지를 유지합니다. 비공개 유료 구성 요소, CLA, 원격 측정 및 온라인 활성화가 없습니다.
 
@@ -175,7 +211,7 @@ node scripts/build-installer.mjs
 node scripts/package.mjs
 ~~~
 
-기존 OBS를 사용하려면 **--download-obs** 대신 **--obs-root "C:\Program Files\obs-studio"**를 지정하세요. 공개 도구체인과 소스의 고정 SHA-256을 확인합니다. 결과는 **dist/**와 **release/**에 생성됩니다. 빌드는 플러그인을 설치하거나 OBS 설정을 변경하지 않습니다.
+기존 OBS를 사용하려면 **--download-obs** 대신 <strong>--obs-root "C:\Program Files\obs-studio"</strong>를 지정하세요. 공개 도구체인과 소스의 고정 SHA-256을 확인합니다. 결과는 <strong>dist/</strong>와 <strong>release/</strong>에 생성됩니다. 빌드는 플러그인을 설치하거나 OBS 설정을 변경하지 않습니다.
 
 </details>
 
