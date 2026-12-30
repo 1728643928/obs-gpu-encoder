@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include <obs-module.h>
-#include <util/platform.h>
 #include "backend.hpp"
+#include "packet-delay.hpp"
 #include "worker-client.hpp"
 #include "version.hpp"
 #include "enhanced-output.hpp"
@@ -28,8 +28,9 @@ struct Instance {
     obs_encoder_t* obs=nullptr;
     Definition* definition=nullptr;
     gbe::Packet packet;
-    uint64_t started_ns=0,submitted=0;
-    int fps_num=60,fps_den=1;
+    gbe::PacketDelay delay;
+    uint64_t submitted=0;
+    bool enhanced=false,reported_packet=false;
 };
 const char* display_name(void* type_data) {
     return static_cast<Definition*>(type_data)->name.c_str();
@@ -68,7 +69,7 @@ void* create(obs_data_t* settings,obs_encoder_t* obs) {
             obs_encoder_set_last_error(obs,obs_module_text("UnsupportedHDR"));return nullptr;
         }
         std::unique_ptr<Instance> i(new Instance);
-        i->obs=obs;i->definition=d;i->fps_num=voi->fps_num;i->fps_den=voi->fps_den;
+        i->obs=obs;i->definition=d;i->enhanced=obs_data_get_bool(settings,"gpu_bridge_enhanced");
         gbe::Settings s;
         s.width=obs_encoder_get_width(obs);s.height=obs_encoder_get_height(obs);
         s.fps_num=voi->fps_num;s.fps_den=voi->fps_den;
@@ -82,6 +83,8 @@ void* create(obs_data_t* settings,obs_encoder_t* obs) {
         if(voi->colorspace==VIDEO_CS_601){s.colorspace=6;s.primaries=6;s.transfer=6;}
         if(voi->colorspace==VIDEO_CS_SRGB)s.transfer=13;
         std::string error;
+        if(i->enhanced)blog(LOG_INFO,"[gpu-encoder] ENHANCED init %s index=%u codec=%s size=%dx%d fps=%d/%d bitrate=%d",
+            obs_encoder_get_name(obs),d->adapter.index,d->codec.id.c_str(),s.width,s.height,s.fps_num,s.fps_den,s.bitrate);
         if(!i->backend.open(d->adapter,d->codec,s,error)) {
             obs_encoder_set_last_error(obs,error.c_str());
             blog(LOG_ERROR,"[gpu-encoder] %s: %s",d->name.c_str(),error.c_str());return nullptr;
@@ -106,22 +109,32 @@ bool encode(void* data,encoder_frame* frame,encoder_packet* packet,bool* receive
     try {
         std::string error;
         if(frame) {
-            if(!i->started_ns)i->started_ns=os_gettime_ns();
+            if(i->enhanced&&!i->submitted)blog(LOG_INFO,"[gpu-encoder] ENHANCED first frame %s",obs_encoder_get_name(i->obs));
             if(!i->backend.send(frame->data[0],frame->linesize[0],frame->data[1],frame->linesize[1],frame->pts,error)) {
                 obs_encoder_set_last_error(i->obs,error.c_str());
                 blog(LOG_ERROR,"[gpu-encoder] Encode failed: %s",error.c_str());return false;
             }
             ++i->submitted;
-        } else if(!i->backend.flush(error))return false;
+        } else if(!i->backend.flush(error)) {
+            obs_encoder_set_last_error(i->obs,error.c_str());return false;
+        }
+        std::optional<int64_t> packet_pts;
         if(i->backend.receive(i->packet)) {
+            if(i->enhanced&&!i->reported_packet) {
+                blog(LOG_INFO,"[gpu-encoder] ENHANCED first packet %s",obs_encoder_get_name(i->obs));
+                i->reported_packet=true;
+            }
             packet->data=i->packet.bytes.data();packet->size=i->packet.bytes.size();
             packet->pts=i->packet.pts;packet->dts=i->packet.dts;
             packet->type=OBS_ENCODER_VIDEO;packet->keyframe=i->packet.key;
             *received=true;
-            int64_t lag=frame?frame->pts-i->packet.pts:0;
-            if(lag>int64_t(i->fps_num)*5/i->fps_den) {
-                obs_encoder_set_last_error(i->obs,obs_module_text("EncodingDelay"));return false;
-            }
+            packet_pts=i->packet.pts;
+        }
+        if(frame&&i->delay.exceeded(frame->pts,packet->timebase_den,packet_pts)) {
+            obs_encoder_set_last_error(i->obs,obs_module_text("EncodingDelay"));
+            blog(LOG_ERROR,"[gpu-encoder] Encoding delay exceeded 5 seconds: %s submitted=%llu packets=%u",
+                 obs_encoder_get_name(i->obs),(unsigned long long)i->submitted,i->backend.encoded_packets());
+            *received=false;return false;
         }
         return true;
     } catch(const std::exception& e) {obs_encoder_set_last_error(i->obs,e.what());return false;}

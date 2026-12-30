@@ -6,6 +6,7 @@
 #include <util/config-file.h>
 #include "enhanced-output.hpp"
 #include <algorithm>
+#include <cstring>
 #include <memory>
 #include <vector>
 namespace gbe {
@@ -104,13 +105,22 @@ void settings(void*) {
 void event(obs_frontend_event event,void*) {
     if(event==OBS_FRONTEND_EVENT_STREAMING_STOPPED){route.reset();return;}
     if(event==OBS_FRONTEND_EVENT_EXIT){route.reset();return;}
+    if(event==OBS_FRONTEND_EVENT_STREAMING_STARTED&&route&&route->group)
+        blog(LOG_INFO,"[gpu-encoder] ENHANCED OBS reported streaming started");
     if(event!=OBS_FRONTEND_EVENT_STREAMING_STARTING)return;
     auto profile=obs_frontend_get_profile_config();if(!profile)return;
     if(!config_get_bool(profile,section,"ForceEnhancedGPU")||!config_get_bool(profile,"Stream1","EnableMultitrackVideo"))return;
-    // At this event OBS has prepared its multitrack output but has not started it.
+    // OBS 33 can continue with a normal output after negotiation fails, even
+    // with the profile flag set. A genuine enhanced plan can have just one track.
+    route.reset();
     auto output=obs_frontend_get_streaming_output();
     if(!output){blog(LOG_ERROR,"[gpu-encoder] ENHANCED output unavailable");return;}
-    route.reset();route=std::make_unique<EnhancedRoute>();std::string error;
+    const char* name=obs_output_get_name(output);
+    if(name&&(!std::strcmp(name,"simple_stream")||!std::strcmp(name,"adv_stream"))) {
+        blog(LOG_INFO,"[gpu-encoder] ENHANCED skipped: OBS prepared a normal streaming output");
+        obs_output_release(output);return;
+    }
+    route=std::make_unique<EnhancedRoute>();std::string error;
     route_enhanced_output(output,profile_string(profile,"EnhancedAdapter"),bindings,*route,error);
     obs_output_release(output);
 }

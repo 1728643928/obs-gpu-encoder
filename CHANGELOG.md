@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+## 0.3.3-preview.1
+
+- Investigate Enhanced Broadcasting startup with per-track initialization, first frame and first packet logs. The reported Twitch wait is still unconfirmed.
+- Leave OBS 33's ordinary Simple and Advanced outputs untouched when multitrack preparation falls back to normal streaming.
+- Preserve OBS initialization errors, including audio failures, and identify video tracks that fail to initialize.
+- Check pending worker pipe connections and share one I/O deadline across each request.
+- Measure the five-second encoding delay in OBS timestamp ticks, including fractional frame rates, divided tracks and missing packets.
+
 ## 0.3.2
 
 - Add Taiwan Mandarin (zh-TW) as a separately authored fifth locale, full README, localized artwork and UI captures.

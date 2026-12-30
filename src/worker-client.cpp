@@ -26,14 +26,26 @@ struct Channel {
         HANDLE child=CreateFileW(pipe_name.c_str(),GENERIC_READ|GENERIC_WRITE,0,&sa,OPEN_EXISTING,0,nullptr);
         if(child==INVALID_HANDLE_VALUE){CloseHandle(pipe);pipe=INVALID_HANDLE_VALUE;throw std::runtime_error("Cannot connect worker pipe");}
         OVERLAPPED connect={};connect.hEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);
-        BOOL connected=ConnectNamedPipe(pipe,&connect);
-        DWORD code=connected?ERROR_SUCCESS:GetLastError();
-        if(!connected&&code!=ERROR_PIPE_CONNECTED&&code!=ERROR_IO_PENDING){
-            CloseHandle(connect.hEvent);CloseHandle(child);CloseHandle(pipe);pipe=INVALID_HANDLE_VALUE;
-            throw std::runtime_error("Cannot accept worker pipe");
+        if(!connect.hEvent){
+            CloseHandle(child);CloseHandle(pipe);pipe=INVALID_HANDLE_VALUE;
+            throw std::runtime_error("Cannot create worker connection event");
         }
-        if(code==ERROR_IO_PENDING)WaitForSingleObject(connect.hEvent,5000);
+        BOOL connected=ConnectNamedPipe(pipe,&connect);
+        const DWORD code=connected?ERROR_SUCCESS:GetLastError();
+        bool timed_out=false;
+        if(code==ERROR_IO_PENDING){
+            DWORD done=0;
+            auto wait=WaitForSingleObject(connect.hEvent,5000);
+            timed_out=wait==WAIT_TIMEOUT;
+            if(wait!=WAIT_OBJECT_0)CancelIoEx(pipe,&connect);
+            // OVERLAPPED and its event must outlive completion, even on cancellation.
+            connected=GetOverlappedResult(pipe,&connect,&done,TRUE)&&wait==WAIT_OBJECT_0;
+        }
         CloseHandle(connect.hEvent);
+        if(!connected&&code!=ERROR_PIPE_CONNECTED){
+            CloseHandle(child);CloseHandle(pipe);pipe=INVALID_HANDLE_VALUE;
+            throw std::runtime_error(timed_out?"Worker pipe connection timed out":"Cannot accept worker pipe");
+        }
         HANDLE nul=CreateFileW(L"NUL",GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,&sa,OPEN_EXISTING,0,nullptr);
         SIZE_T attribute_size=0;InitializeProcThreadAttributeList(nullptr,1,0,&attribute_size);
         std::vector<uint8_t> attribute_buffer(attribute_size);
@@ -71,10 +83,12 @@ struct Channel {
         }
         if(job)CloseHandle(job);
     }
-    void io(void* data,size_t size,bool writing,DWORD timeout){
-        auto p=static_cast<uint8_t*>(data);ULONGLONG deadline=GetTickCount64()+timeout;
+    void io(void* data,size_t size,bool writing,ULONGLONG deadline){
+        auto p=static_cast<uint8_t*>(data);
         while(size){
+            if(GetTickCount64()>=deadline)throw std::runtime_error("Encoding worker timed out");
             OVERLAPPED ov={};ov.hEvent=CreateEventW(nullptr,TRUE,FALSE,nullptr);
+            if(!ov.hEvent)throw std::runtime_error("Cannot create worker I/O event");
             DWORD done=0,chunk=DWORD(size>1048576?1048576:size);
             BOOL ok=writing?WriteFile(pipe,p,chunk,&done,&ov):ReadFile(pipe,p,chunk,&done,&ov);
             DWORD error=ok?ERROR_SUCCESS:GetLastError();
@@ -94,12 +108,14 @@ struct Channel {
     wire::Bytes request(uint32_t kind,const wire::Bytes& request,DWORD timeout=8000){
         wire::Header h;h.kind=kind;h.length=uint32_t(request.size());
         if(request.size()>wire::limit)throw std::runtime_error("Frame exceeds worker message limit");
-        io(&h,sizeof(h),true,timeout);
-        if(!request.empty())io(const_cast<uint8_t*>(request.data()),request.size(),true,timeout);
-        io(&h,sizeof(h),false,timeout);
+        // Share one timeout across the header, payload and response of this request.
+        const auto deadline=GetTickCount64()+timeout;
+        io(&h,sizeof(h),true,deadline);
+        if(!request.empty())io(const_cast<uint8_t*>(request.data()),request.size(),true,deadline);
+        io(&h,sizeof(h),false,deadline);
         if(h.magic_value!=wire::magic||h.length>wire::limit)throw std::runtime_error("Invalid worker response");
         wire::Bytes response(h.length);
-        if(!response.empty())io(response.data(),response.size(),false,timeout);
+        if(!response.empty())io(response.data(),response.size(),false,deadline);
         if(h.kind==wire::Failure){wire::Reader r{response};throw std::runtime_error(r.text());}
         if(h.kind!=wire::Result)throw std::runtime_error("Unexpected worker response");
         return response;

@@ -91,6 +91,8 @@ if(args.includes('--tests')){
  run(path.join(root,'build/protocol-test.exe'),[],env);
  run(zig,[...common,'tests/adapter-policy-test.cpp','-o','build/adapter-policy-test.exe'],env);
  run(path.join(root,'build/adapter-policy-test.exe'),[],env);
+ run(zig,[...common,'tests/packet-delay-test.cpp','-o','build/packet-delay-test.exe'],env);
+ run(path.join(root,'build/packet-delay-test.exe'),[],env);
  run(zig,[...common,'-s','-I'+obs,'tests/enhanced-output-test.cpp','src/enhanced-output.cpp','build/lib/obs.dll.a','-o','build/enhanced-output-test.exe'],env);
  run(path.join(root,'build/enhanced-output-test.exe'),[],{...env,PATH:binaries+path.delimiter+env.PATH});
 }

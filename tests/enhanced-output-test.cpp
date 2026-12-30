@@ -29,6 +29,7 @@ Capture* capture=nullptr;
 const char* name(void*){return "enhanced routing test";}
 void* old_create(obs_data_t*,obs_encoder_t*){++old_created;return new int(1);}
 void* new_create(obs_data_t* s,obs_encoder_t* e){if(obs_data_get_bool(s,"fixture_fail")){obs_encoder_set_last_error(e,"Fixture backend refused initialization");return nullptr;}++new_created;return new int(1);}
+void* fail_audio(obs_data_t*,obs_encoder_t* e){obs_encoder_set_last_error(e,"Fixture audio refused initialization");return nullptr;}
 void destroy_encoder(void* p){delete static_cast<int*>(p);}
 bool encode(void*,encoder_frame*,encoder_packet*,bool* received){*received=false;return true;}
 void* output_create(obs_data_t*,obs_output_t* output){auto p=new Capture;p->output=output;p->last_pts.fill(INT64_MIN);capture=p;return p;}
@@ -53,9 +54,13 @@ void register_types() {
         e.get_name=name;e.create=std::strstr(id,"old")?old_create:new_create;e.destroy=destroy_encoder;e.encode=encode;
         obs_register_encoder(&e);
     }
+    obs_encoder_info a={};a.id="fixture_audio";a.codec="aac";a.type=OBS_ENCODER_AUDIO;
+    a.get_name=name;a.create=fail_audio;a.destroy=destroy_encoder;a.encode=encode;
+    a.get_frame_size=[](void*)->size_t{return 1024;};obs_register_encoder(&a);
     obs_output_info o={};o.id="fixture_multitrack";o.flags=OBS_OUTPUT_ENCODED|OBS_OUTPUT_VIDEO|OBS_OUTPUT_MULTI_TRACK_VIDEO;
     o.get_name=name;o.create=output_create;o.destroy=output_destroy;o.start=output_start;o.stop=output_stop;o.encoded_packet=packet;
     obs_register_output(&o);o.id="mp4_output";obs_register_output(&o);gbe::register_enhanced_guard();
+    o.id="fixture_multitrack_av";o.flags|=OBS_OUTPUT_AUDIO;obs_register_output(&o);
 }
 struct Video {
     video_t* value=nullptr;bool rendered=false;
@@ -74,11 +79,17 @@ struct Fixture {
     Video& video;
     obs_output_t* live=nullptr,*recording=nullptr,*dump=nullptr;
     std::vector<obs_encoder_t*> originals;
-    Fixture(Video& v,bool av1=false):video(v) {
-        live=obs_output_create("fixture_multitrack","enhanced live fixture",nullptr,nullptr);
+    Fixture(Video& v,bool av1=false,bool audio=false):video(v) {
+        live=obs_output_create(audio?"fixture_multitrack_av":"fixture_multitrack","enhanced live fixture",nullptr,nullptr);
         recording=obs_output_create("fixture_multitrack","independent recording fixture",nullptr,nullptr);
         dump=obs_output_create("mp4_output","mp4 multitrack video",nullptr,nullptr);
         require(live&&recording&&dump,"fixture outputs");
+        if(audio) {
+            auto enc=obs_audio_encoder_create("fixture_audio","failing audio",nullptr,0,nullptr);
+            require(enc,"fixture audio encoder");
+            obs_encoder_set_audio(enc,obs_get_audio());
+            obs_output_set_audio_encoder(live,enc,0);obs_encoder_release(enc);
+        }
         for(int i=0;i<3;++i) {
             auto settings=obs_data_create();
             obs_data_set_int(settings,"bitrate",i==0?6000:i==1?2500:160);
@@ -130,8 +141,10 @@ void unit_tests(Video& v) {
         require(old_created==0&&new_created==3,"original GPU encoder was never initialized");
         std::puts("PASS three tracks replaced; 60/30/20 fps, sizes and low bitrate preserved; recording unchanged");
     }
-    for(int scenario=0;scenario<5;++scenario) {
-        Fixture f(v,scenario==0);gbe::EnhancedRoute state;std::string error;
+    obs_audio_info audio={48000,SPEAKERS_STEREO};
+    require(obs_reset_audio(&audio),"OBS audio initialization");
+    for(int scenario=0;scenario<6;++scenario) {
+        Fixture f(v,scenario==0,scenario==5);gbe::EnhancedRoute state;std::string error;
         if(scenario==2)obs_encoder_set_preferred_video_format(f.originals[2],VIDEO_FORMAT_P010);
         if(scenario==3){auto s=obs_encoder_get_settings(f.originals[2]);obs_data_set_int(s,"bitrate",0);obs_data_release(s);}
         if(scenario==4){auto s=obs_encoder_get_settings(f.originals[1]);obs_data_set_bool(s,"fixture_fail",true);obs_data_release(s);}
@@ -139,11 +152,16 @@ void unit_tests(Video& v) {
         require(!error.empty(),"explicit error reported");
         auto e=obs_output_get_video_encoder2(f.live,0);require(e,"failure guard attached");
         require(std::strcmp(obs_encoder_get_id(e),"gpu_bridge_enhanced_start_guard")==0,"live plan blocked");
-        require(!obs_output_initialize_encoders(f.live,OBS_OUTPUT_VIDEO),"blocked plan cannot initialize");
+        if(scenario==4)require(error.find("Video track 1: Fixture backend refused initialization")!=std::string::npos,"video failure identifies track");
+        if(scenario==5)require(error.find("Fixture audio refused initialization")!=std::string::npos&&
+                              error.find("EnhancedFailed")==std::string::npos,"audio failure retained without blaming GPU binding");
+        require(!obs_output_start(f.live),"blocked plan cannot start");
+        const char* reported=obs_output_get_last_error(f.live);
+        require(reported&&error==reported,"guard restores original failure on output start");
         require(obs_output_get_video_encoder2(f.recording,0)==f.originals[0],"recording retained on failure");
         require(old_created==0,"no original GPU fallback");
     }
-    std::puts("PASS unsupported AV1, missing GPU, 10-bit, malformed bitrate and backend initialization failure block streaming without fallback");
+    std::puts("PASS unsupported AV1, missing GPU, 10-bit, malformed bitrate and video/audio initialization failures block streaming without fallback and preserve errors");
 }
 void hardware_test(Video& video,const char* dll,const char* locale,const char* prefix) {
     obs_module_t* module=nullptr;

@@ -1,5 +1,15 @@
 # Validation record
 
+## 0.3.3-preview.1 startup investigation
+
+The original tests changed both the plugin state and the encoding GPU. No log, exact version or measured wait was available. We have not reproduced the reported Twitch startup wait or established its cause.
+
+- Linux C++17 tests with UBSan passed for the protocol, adapter policy and packet delay. The delay cases cover 60000/1001, 30000/1001, divided tracks, the five-second boundary and absent packets.
+- Temporary test doubles exercised the frontend callback with 12 combinations of profile flags and output names, six encoding callback scenarios and seven simulated pipe connection or request cases. These checks passed. They used a virtual clock and substituted the Windows APIs and worker.
+- The expanded enhanced-output fixture checks three-track replacement, recording isolation and six rejection paths. It now verifies that a failed audio encoder retains its error and a failed video encoder identifies its track after OBS attempts to start the blocked output. The local run used OBS 33 headers and simulated objects. Refer to the [Windows workflow](https://github.com/1728643928/obs-gpu-encoder/actions/workflows/build.yml) for native results for this commit.
+
+This preview has no physical GPU or Twitch validation. To investigate, keep the stream plan and rendering GPU constant where possible. Compare the default output without the plugin, binding disabled, binding to the same discrete GPU, then binding to the integrated GPU. Record the actual negotiated tracks and timestamps. Compare ENHANCED init, START selected, ENHANCED bound, OBS's start notification and the first frame and packet per track. Remove keys, tokens and private URLs before sharing logs. The local hardware test captures packets without contacting Twitch.
+
 ## 0.3.2 Taiwan Mandarin and five-language distribution
 
 2026-10-27, Windows 11 and the user's existing OBS Studio 33.0.0 x64 installation.

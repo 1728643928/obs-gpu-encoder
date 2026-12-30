@@ -77,6 +77,7 @@ void register_enhanced_guard() {
 }
 bool route_enhanced_output(obs_output_t* output,const std::string& adapter,
                            const std::vector<EnhancedBinding>& bindings,EnhancedRoute& state,std::string& error) {
+    const char* failure="EnhancedFailed";
     try {
         if(!output||obs_output_active(output))throw std::runtime_error("Enhanced output is unavailable or already active");
         if(adapter.empty())throw std::runtime_error("No enhanced-broadcast encoding GPU selected");
@@ -122,10 +123,17 @@ bool route_enhanced_output(obs_output_t* output,const std::string& adapter,
         for(auto& t:tracks)obs_output_set_video_encoder2(output,t.replacement.get(),t.index);
         for(auto& t:tracks)if(obs_output_get_video_encoder2(output,t.index)!=t.replacement.get())
             throw std::runtime_error("OBS refused the selected-GPU enhanced encoder");
-        if(!obs_output_initialize_encoders(output,OBS_OUTPUT_VIDEO)) {
-            std::string details="Selected GPU could not initialize every enhanced video track";
-            for(auto& t:tracks){auto reason=obs_encoder_get_last_error(t.replacement.get());if(reason&&*reason){details+=": ";details+=reason;break;}}
-            throw std::runtime_error(details);
+        blog(LOG_INFO,"[gpu-encoder] ENHANCED initializing %zu video tracks on GPU identity=%s",tracks.size(),adapter.c_str());
+        // OBS 33 ignores the flags here and can also fail on an audio encoder.
+        // Copy the error before the guard replaces tracks and OBS clears it at start.
+        if(!obs_output_initialize_encoders(output,0)) {
+            failure="UnknownInitializeError";
+            for(auto& t:tracks) {
+                const char* reason=obs_encoder_get_last_error(t.replacement.get());
+                if(reason&&*reason)throw std::runtime_error("Video track "+std::to_string(t.index)+": "+reason);
+            }
+            const char* reason=obs_output_get_last_error(output);
+            throw std::runtime_error(reason&&*reason?reason:"OBS returned no encoder error");
         }
         // OBS's optional multitrack stream dump shares the live encoders. Keep that
         // relationship; never touch independently configured recording outputs.
@@ -135,8 +143,8 @@ bool route_enhanced_output(obs_output_t* output,const std::string& adapter,
         blog(LOG_INFO,"[gpu-encoder] ENHANCED bound %zu video tracks to GPU identity=%s",tracks.size(),adapter.c_str());
         return true;
     }catch(const std::exception& e) {
-        error=std::string(obs_module_text("EnhancedFailed"))+" "+e.what();
-    }catch(...) {error=obs_module_text("EnhancedFailed");}
+        error=std::string(obs_module_text(failure))+" "+e.what();
+    }catch(...) {error=obs_module_text(failure);}
     if(state.group){obs_encoder_group_destroy(state.group);state.group=nullptr;}
     block_output(output,error);
     blog(LOG_ERROR,"[gpu-encoder] ENHANCED blocked: %s",error.c_str());
