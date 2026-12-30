@@ -16,10 +16,9 @@ public:
     bool flush(std::string&);
     bool receive(Packet&);
     const std::vector<uint8_t>& header() const{return extra_;}
-    unsigned encoded_packets() const{return packet_count_;}
+    unsigned encoded_packets() const;
 private:
     struct Impl;std::unique_ptr<Impl> impl_;
-    Settings settings_;std::vector<uint8_t> extra_;std::deque<Packet> packets_;
-    unsigned packet_count_=0;
+    std::vector<uint8_t> extra_;
 };
 }

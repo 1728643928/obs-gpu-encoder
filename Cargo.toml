@@ -1,0 +1,16 @@
+[package]
+name = "gpu-bridge"
+version = "0.3.3-rust.1"
+edition = "2021"
+rust-version = "1.74"
+license = "GPL-2.0-or-later"
+publish = false
+
+[lib]
+path = "rust/lib.rs"
+crate-type = ["staticlib", "rlib"]
+
+[profile.release]
+panic = "unwind"
+overflow-checks = true
+codegen-units = 1

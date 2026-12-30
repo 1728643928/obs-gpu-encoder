@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Node.js 20+; uses official pinned sources and a portable Zig toolchain.
+import {buildRust} from './rust-core.mjs';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -16,6 +17,8 @@ const output=path.join(root,'dist');
 await fs.mkdir(cache,{recursive:true});
 for(const d of ['build/lib','build/include','build/tmp','dist/obs-plugins/64bit','dist/data/obs-plugins/obs-gpu-encoder/locale'])
     await fs.mkdir(path.join(root,d),{recursive:true});
+// Require the Rust toolchain before performing the original dependency downloads.
+const core=buildRust({windows:true,tests:args.includes('--tests')});
 const deps=[
  {name:'zig',folder:'zig-x86_64-windows-0.14.1',url:'https://ziglang.org/download/0.14.1/zig-x86_64-windows-0.14.1.zip',hash:'554f5378228923ffd558eac35e21af020c73789d87afeabf4bfd16f2e6feed2c'},
  {name:'obs',folder:'obs-studio-33.0.0',extract:['obs-studio-33.0.0/libobs','obs-studio-33.0.0/frontend/api'],url:'https://codeload.github.com/obsproject/obs-studio/zip/refs/tags/33.0.0',hash:'bdab14146289f39be6c12d5165812ba5b37b5231f857cb84aa5e4bafeaaa8686'},
@@ -29,6 +32,7 @@ async function download(url,dest,hash){
  let bytes;
  try{bytes=await fs.readFile(dest);}catch{}
  if(!bytes||crypto.createHash('sha256').update(bytes).digest('hex')!==hash){
+  if(args.includes('--offline'))throw Error('Offline build requires a matching cached input: '+dest);
   console.log('Downloading '+path.basename(dest));
   const response=await fetch(url);
   if(!response.ok)throw Error('HTTP '+response.status+' downloading '+url);
@@ -75,7 +79,7 @@ await fs.writeFile(path.join(ffmpeg,'libavutil/avconfig.h'),'#pragma once\n#defi
 await fs.writeFile(path.join(root,'build/include/obsconfig.h'),'#pragma once\n#define OBS_DATA_PATH "data"\n#define OBS_PLUGIN_PATH "obs-plugins"\n#define OBS_PLUGIN_DESTINATION "obs-plugins"\n#define OBS_RELEASE_CANDIDATE 0\n#define OBS_BETA 0\n');
 await fs.writeFile(path.join(root,'build/include/version.hpp'),'#pragma once\n#define GBE_VERSION "'+version+'"\n');
 const common=['c++','-target','x86_64-windows-gnu','-std=c++17','-O2','-g0','-static','-ffile-prefix-map='+root+'=.','-Isrc','-Ibuild/include','-I'+ffmpeg,'-I'+path.join(cache,deps[1].folder,'frontend/api')];
-const libraries=['build/lib/avcodec-62.dll.a','build/lib/avutil-60.dll.a','-ld3d11','-ldxgi'];
+const libraries=[...core,'build/lib/avcodec-62.dll.a','build/lib/avutil-60.dll.a','-ld3d11','-ldxgi'];
 run(zig,[...common,'-c','src/backend.cpp','-o','build/backend.obj'],env);
 run(zig,[...common,'-s','build/backend.obj','src/worker.cpp',...libraries,'-o','dist/obs-plugins/64bit/obs-gpu-encoder-worker.exe'],env);
 run(zig,[...common,'-s','-I'+obs,'build/backend.obj','src/plugin.cpp','src/worker-client.cpp','src/enhanced-output.cpp','src/enhanced-frontend.cpp','-luser32','-shared','build/lib/obs-frontend-api.dll.a','build/lib/obs.dll.a',...libraries,'-o','dist/obs-plugins/64bit/obs-gpu-encoder.dll'],env);
@@ -89,11 +93,17 @@ if(args.includes('--tests')){
  run(zig,[...common,'build/backend.obj','tests/backend-smoke.cpp',...libraries,'-o','build/backend-smoke.exe'],env);
  run(zig,[...common,'tests/protocol-test.cpp','-o','build/protocol-test.exe'],env);
  run(path.join(root,'build/protocol-test.exe'),[],env);
- run(zig,[...common,'tests/adapter-policy-test.cpp','-o','build/adapter-policy-test.exe'],env);
+ run(zig,[...common,'tests/adapter-policy-test.cpp',...core,'-o','build/adapter-policy-test.exe'],env);
  run(path.join(root,'build/adapter-policy-test.exe'),[],env);
- run(zig,[...common,'tests/packet-delay-test.cpp','-o','build/packet-delay-test.exe'],env);
+ run(zig,[...common,'tests/packet-delay-test.cpp',...core,'-o','build/packet-delay-test.exe'],env);
  run(path.join(root,'build/packet-delay-test.exe'),[],env);
- run(zig,[...common,'-s','-I'+obs,'tests/enhanced-output-test.cpp','src/enhanced-output.cpp','build/lib/obs.dll.a','-o','build/enhanced-output-test.exe'],env);
+ run(zig,[...common,'tests/rust-bridge-test.cpp',...core,'-o','build/rust-bridge-test.exe'],env);
+ run(path.join(root,'build/rust-bridge-test.exe'),[],env);
+ run(zig,[...common,'-DGBE_TEST_BACKEND','src/worker.cpp','tests/fixture-backend.cpp','tests/native-shim-test.cpp','-o','build/native-shim-test.exe'],env);
+ run(path.join(root,'build/native-shim-test.exe'),[],env);
+ run(zig,[...common,'-DGBE_TEST_BACKEND','src/worker.cpp','tests/fixture-backend.cpp',...core,'-o','build/fixture-worker.exe'],env);
+ run(process.execPath,['scripts/test-worker.mjs','build/fixture-worker.exe'],env);
+ run(zig,[...common,'-s','-I'+obs,'tests/enhanced-output-test.cpp','src/enhanced-output.cpp',...core,'build/lib/obs.dll.a','-o','build/enhanced-output-test.exe'],env);
  run(path.join(root,'build/enhanced-output-test.exe'),[],{...env,PATH:binaries+path.delimiter+env.PATH});
 }
 console.log('Built '+output+'\nNo OBS configuration or installed files were changed.');

@@ -2,7 +2,9 @@
 
 ## Automated
 
-`node scripts/build.mjs --download-obs --tests` builds both native components and the protocol test. CI runs protocol roundtrips, malformed-message bounds and adapter filtering regression cases without requiring a GPU. Adapter tests cover physical/iGPU retention, display-only indirect aliases, software devices, unavailable queries and genuine identical-model dual cards.
+For this branch, see [Rust prerequisites and offline commands](../rust/README.md#offline-builds-and-checks). Run `node scripts/test-core.mjs` on Linux x64 for the Rust, C++ and worker fixtures. The smaller `--native-only` mode exercises the reference codec and native backend callbacks with a test encoder.
+
+On Windows x64, `node scripts/build.mjs --offline --tests --obs-root C:\obs-studio --deps-dir C:\cache\gbe` uses cached inputs. This builds both binaries with the Rust core and tests protocol roundtrips, malformed-message bounds and adapter filtering without requiring a GPU. Adapter tests cover physical/iGPU retention, display-only indirect aliases, software devices, unavailable queries and genuine identical-model dual cards.
 
 On a machine with an AMD encoder, run the hardware harness from a terminal with the matching OBS bin/64bit on PATH:
 

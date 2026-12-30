@@ -14,3 +14,6 @@
 
 # Release assets are published through GitHub Releases rather than Git source.
 /release/
+
+# Rust static library and offline tests
+/target/

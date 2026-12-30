@@ -6,7 +6,7 @@
 #include <util/config-file.h>
 #include "enhanced-output.hpp"
 #include <algorithm>
-#include <cstring>
+#include "bridge.hpp"
 #include <memory>
 #include <vector>
 namespace gbe {
@@ -116,7 +116,7 @@ void event(obs_frontend_event event,void*) {
     auto output=obs_frontend_get_streaming_output();
     if(!output){blog(LOG_ERROR,"[gpu-encoder] ENHANCED output unavailable");return;}
     const char* name=obs_output_get_name(output);
-    if(name&&(!std::strcmp(name,"simple_stream")||!std::strcmp(name,"adv_stream"))) {
+    if(!gb_enhanced_output(view(name))) {
         blog(LOG_INFO,"[gpu-encoder] ENHANCED skipped: OBS prepared a normal streaming output");
         obs_output_release(output);return;
     }

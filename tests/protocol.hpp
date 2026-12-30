@@ -1,13 +1,11 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
+// C++ GBE1 reference codec retained for interoperability tests only.
 #include "backend.hpp"
+#include "wire-header.hpp"
 #include <cstring>
 #include <stdexcept>
 namespace gbe { namespace wire {
-constexpr uint32_t magic=0x31454247;
-constexpr uint32_t limit=128*1024*1024;
-enum Kind:uint32_t {Probe=1,Init=2,Frame=3,Flush=4,Stop=5,Result=10,Failure=11};
-struct Header {uint32_t magic_value=magic,kind=0,length=0,reserved=0;};
 using Bytes=std::vector<uint8_t>;
 template<typename T> void put(Bytes& b,const T& value) {
     auto p=reinterpret_cast<const uint8_t*>(&value);b.insert(b.end(),p,p+sizeof(T));

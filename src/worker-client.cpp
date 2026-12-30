@@ -5,7 +5,8 @@
 #include <cstring>
 #include <stdexcept>
 #include "worker-client.hpp"
-#include "protocol.hpp"
+#include "bridge.hpp"
+#include "wire-header.hpp"
 namespace gbe {
 static std::wstring worker_exe,worker_dir;
 static std::atomic<unsigned> serial{0};
@@ -105,72 +106,95 @@ struct Channel {
             p+=done;size-=done;
         }
     }
-    wire::Bytes request(uint32_t kind,const wire::Bytes& request,DWORD timeout=8000){
-        wire::Header h;h.kind=kind;h.length=uint32_t(request.size());
-        if(request.size()>wire::limit)throw std::runtime_error("Frame exceeds worker message limit");
-        // Share one timeout across the header, payload and response of this request.
+    std::vector<uint8_t> response;
+    std::string error;
+    uint32_t request(uint32_t kind,GbBytes body,DWORD timeout) {
+        if(body.len>wire::limit)throw std::runtime_error("Frame exceeds worker message limit");
+        wire::Header h;h.kind=kind;h.length=uint32_t(body.len);
         const auto deadline=GetTickCount64()+timeout;
         io(&h,sizeof(h),true,deadline);
-        if(!request.empty())io(const_cast<uint8_t*>(request.data()),request.size(),true,deadline);
+        if(body.len)io(const_cast<uint8_t*>(body.data),body.len,true,deadline);
         io(&h,sizeof(h),false,deadline);
         if(h.magic_value!=wire::magic||h.length>wire::limit)throw std::runtime_error("Invalid worker response");
-        wire::Bytes response(h.length);
-        if(!response.empty())io(response.data(),response.size(),false,deadline);
-        if(h.kind==wire::Failure){wire::Reader r{response};throw std::runtime_error(r.text());}
-        if(h.kind!=wire::Result)throw std::runtime_error("Unexpected worker response");
-        return response;
+        response.resize(h.length);
+        if(h.length)io(response.data(),response.size(),false,deadline);
+        return h.kind;
     }
+    static uint32_t exchange(void* ctx,uint32_t kind,GbBytes body,uint32_t timeout,GbBytes* out) noexcept {
+        auto& channel=*static_cast<Channel*>(ctx);
+        try {
+            auto result=channel.request(kind,body,timeout);
+            *out=view(channel.response);
+            return result;
+        } catch(const std::exception& e) {
+            try {channel.error=e.what();*out=view(channel.error);return 0;}catch(...) {}
+        } catch(...) {}
+        *out=view("Worker transport failed");return 0;
+    }
+    GbTransport transport() noexcept {return {this,exchange};}
 };
+int32_t collect(void* ctx,const GbCapability* value) noexcept {
+    try {
+        auto& a=value->adapter;
+        Capability c;
+        c.adapter={a.index,a.vendor,a.device,a.subsystem,a.revision,a.ordinal,
+                   a.luid,a.dedicated,copy_text(a.name),copy_text(a.identity)};
+        c.mask=value->mask;
+        for(size_t i=0;i<c.reasons.size();++i)c.reasons[i]=copy_text(value->reasons[i]);
+        static_cast<std::vector<Capability>*>(ctx)->push_back(std::move(c));
+        return 1;
+    }catch(...) {return 0;}
+}
 }
 std::vector<Capability> worker_capabilities(){
-    Channel channel;auto b=channel.request(wire::Probe,{},20000);wire::Reader r{b};
-    uint32_t n=r.get<uint32_t>();if(n>16)throw std::runtime_error("Too many worker adapters");
-    std::vector<Capability> values;
-    for(uint32_t k=0;k<n;++k){
-        Capability c;c.adapter=wire::get_adapter(r);c.mask=r.get<uint32_t>();
-        for(auto& reason:c.reasons)reason=r.text();
-        values.push_back(std::move(c));
-    }
-    r.end();return values;
+    Channel channel;
+    std::vector<Capability> result;
+    check_rust(gb_discover(channel.transport(),&result,collect));
+    return result;
 }
-struct WorkerEncoder::Impl {Channel channel;};
-WorkerEncoder::WorkerEncoder() {}
-WorkerEncoder::~WorkerEncoder(){
-    if(impl_){try{impl_->channel.request(wire::Stop,{},1000);}catch(...){}}
-}
+struct WorkerEncoder::Impl {
+    Channel channel;
+    GbClient* client=nullptr;
+    // Drop may issue Stop. The channel must still be alive during that call.
+    ~Impl(){gb_client_close(client);}
+};
+WorkerEncoder::WorkerEncoder()=default;
+WorkerEncoder::~WorkerEncoder()=default;
 bool WorkerEncoder::open(const Adapter& a,const Codec& c,const Settings& s,std::string& error){
-    try{
-        settings_=s;impl_.reset(new Impl);
-        wire::Bytes b;wire::put_adapter(b,a);wire::text(b,c.id);wire::put_settings(b,s);
-        auto response=impl_->channel.request(wire::Init,b,15000);wire::Reader r{response};
-        extra_=r.bytes(r.get<uint32_t>());r.end();
-        if(extra_.empty())throw std::runtime_error("Worker returned an empty codec header");
+    try {
+        impl_.reset();
+        extra_.clear();
+        auto pending=std::make_unique<Impl>();
+        auto device=view(a);
+        auto settings=view(s);
+        GbBytes header{};
+        check_rust(gb_client_open(pending->channel.transport(),&device,view(c.id),&settings,&pending->client,&header));
+        extra_.assign(header.data,header.data+header.len);
+        impl_=std::move(pending);
         return true;
-    }catch(const std::exception& e){error=e.what();impl_.reset();return false;}
+    }catch(const std::exception& e){error=e.what();return false;}
 }
 bool WorkerEncoder::send(const uint8_t* y,int py,const uint8_t* uv,int puv,int64_t pts,std::string& error){
-    try{
-        if(!impl_||!y||!uv||py<settings_.width||puv<settings_.width)throw std::runtime_error("Invalid worker frame");
-        size_t pixels=size_t(settings_.width)*settings_.height;
-        wire::Bytes b(sizeof(pts)+pixels*3/2);std::memcpy(b.data(),&pts,sizeof(pts));
-        uint8_t* dest=b.data()+sizeof(pts);
-        for(int row=0;row<settings_.height;++row)std::memcpy(dest+size_t(row)*settings_.width,y+size_t(row)*py,settings_.width);
-        dest+=pixels;
-        for(int row=0;row<settings_.height/2;++row)std::memcpy(dest+size_t(row)*settings_.width,uv+size_t(row)*puv,settings_.width);
-        auto response=impl_->channel.request(wire::Frame,b);wire::Reader r{response};
-        for(auto& packet:wire::get_packets(r)){packets_.push_back(std::move(packet));++packet_count_;}
-        if(packets_.size()>240)throw std::runtime_error("Worker packet queue exceeded");
+    try {
+        check_rust(gb_client_send(impl_?impl_->client:nullptr,y,py,uv,puv,pts));
         return true;
     }catch(const std::exception& e){error=e.what();return false;}
 }
 bool WorkerEncoder::flush(std::string& error){
-    try{
-        auto response=impl_->channel.request(wire::Flush,{});wire::Reader r{response};
-        for(auto& packet:wire::get_packets(r)){packets_.push_back(std::move(packet));++packet_count_;}
+    try {
+        check_rust(gb_client_flush(impl_?impl_->client:nullptr));
         return true;
     }catch(const std::exception& e){error=e.what();return false;}
 }
 bool WorkerEncoder::receive(Packet& packet){
-    if(packets_.empty())return false;packet=std::move(packets_.front());packets_.pop_front();return true;
+    GbPacket p{};
+    if(!impl_||!gb_client_receive(impl_->client,&p))return false;
+    packet.pts=p.pts;packet.dts=p.dts;packet.key=p.key!=0;
+    if(p.data.len)packet.bytes.assign(p.data.data,p.data.data+p.data.len);
+    else packet.bytes.clear();
+    return true;
+}
+unsigned WorkerEncoder::encoded_packets() const {
+    return impl_?gb_client_count(impl_->client):0;
 }
 }

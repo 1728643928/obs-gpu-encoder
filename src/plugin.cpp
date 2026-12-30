@@ -41,8 +41,7 @@ void defaults(obs_data_t* settings) {
     obs_data_set_default_string(settings,"rate_control","cbr");
     obs_data_set_default_string(settings,"quality","balanced");
 }
-obs_properties_t* properties(void*,void* type_data) {
-    auto d=static_cast<Definition*>(type_data);
+obs_properties_t* properties(void*,void*) {
     auto p=obs_properties_create();
     obs_properties_add_text(p,"transfer_info",obs_module_text("TransferInfo"),OBS_TEXT_INFO);
     auto rate=obs_properties_add_list(p,"rate_control",obs_module_text("RateControl"),OBS_COMBO_TYPE_LIST,OBS_COMBO_FORMAT_STRING);

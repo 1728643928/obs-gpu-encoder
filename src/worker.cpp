@@ -1,88 +1,96 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
+// Rust owns the GBE1 stream and session. This file adapts the native encoder
+// to its borrowed byte views. A single native context lives for one worker.
+#include "bridge.hpp"
+#ifndef GBE_TEST_BACKEND
 #define NOMINMAX
 #include <windows.h>
-#include <string>
-#include <stdexcept>
-#include "backend.hpp"
-#include "protocol.hpp"
 extern "C" {
 #include <libavutil/log.h>
 }
+#endif
+
 namespace {
-bool io(HANDLE h,void* data,size_t length,bool write){
-    auto p=static_cast<uint8_t*>(data);
-    while(length){DWORD done=0,part=DWORD(length>1024*1024?1024*1024:length);
-        BOOL ok=write?WriteFile(h,p,part,&done,nullptr):ReadFile(h,p,part,&done,nullptr);
-        if(!ok||!done)return false;p+=done;length-=done;
-    }
-    return true;
+using namespace gbe;
+struct Backend {
+    std::vector<Adapter> devices;
+    Encoder encoder;
+    Packet packet;
+    std::string error;
+    int width=0;
+};
+
+template<typename F>
+int32_t guarded(void* ctx,int32_t failed,F fn) noexcept {
+    auto& b=*static_cast<Backend*>(ctx);
+    b.error.clear();
+    try {return fn(b);}
+    catch(const std::exception& e) {
+        try {b.error=e.what();} catch(...) {}
+    } catch(...) {}
+    return failed;
 }
-bool receive(gbe::wire::Header& h,gbe::wire::Bytes& b){
-    if(!io(GetStdHandle(STD_INPUT_HANDLE),&h,sizeof(h),false))return false;
-    if(h.magic_value!=gbe::wire::magic||h.length>gbe::wire::limit)throw std::runtime_error("Invalid request");
-    b.resize(h.length);return io(GetStdHandle(STD_INPUT_HANDLE),b.data(),b.size(),false);
+
+int32_t enumerate(void* ctx) noexcept {
+    return guarded(ctx,-1,[](Backend& b) {
+        b.devices=adapters();
+        return int32_t(b.devices.size());
+    });
 }
-void respond(uint32_t kind,const gbe::wire::Bytes& b){
-    gbe::wire::Header h;h.kind=kind;h.length=uint32_t(b.size());
-    if(!io(GetStdHandle(STD_OUTPUT_HANDLE),&h,sizeof(h),true)||
-       !io(GetStdHandle(STD_OUTPUT_HANDLE),const_cast<uint8_t*>(b.data()),b.size(),true))
-        throw std::runtime_error("OBS disconnected");
+int32_t adapter(void* ctx,size_t index,GbAdapter* out) noexcept {
+    return guarded(ctx,0,[&](Backend& b) {
+        *out=view(b.devices.at(index));
+        return 1;
+    });
 }
+const Codec& codec_at(size_t i) {
+    static const char* const ids[]={"h264","hevc","av1"};
+    const auto& codec=codecs().at(i);
+    if(i>=3||codec.id!=ids[i])throw std::runtime_error("Unexpected codec order");
+    return codec;
 }
-int main(){
+int32_t probe_codec(void* ctx,size_t index,size_t codec) noexcept {
+    return guarded(ctx,0,[&](Backend& b) {
+        return probe(b.devices.at(index),codec_at(codec),b.error)?1:0;
+    });
+}
+int32_t open_encoder(void* ctx,size_t index,size_t codec,const GbSettings* in,GbBytes* header) noexcept {
+    return guarded(ctx,0,[&](Backend& b) {
+        Settings s{in->width,in->height,in->fps_num,in->fps_den,in->bitrate,in->keyint,
+                   copy_text(in->rc),copy_text(in->quality),in->full!=0,
+                   in->colorspace,in->primaries,in->transfer};
+        if(!b.encoder.open(b.devices.at(index),codec_at(codec),s,b.error))return 0;
+        b.width=s.width;
+        *header=view(b.encoder.header());
+        return 1;
+    });
+}
+int32_t submit(void* ctx,int64_t pts,const uint8_t* y,const uint8_t* uv) noexcept {
+    return guarded(ctx,0,[&](Backend& b) {
+        return b.encoder.send(y,b.width,uv,b.width,pts,b.error)?1:0;
+    });
+}
+int32_t flush(void* ctx) noexcept {
+    return guarded(ctx,0,[](Backend& b) {return b.encoder.flush(b.error)?1:0;});
+}
+int32_t next_packet(void* ctx,GbPacket* out) noexcept {
+    return guarded(ctx,-1,[&](Backend& b) {
+        if(!b.encoder.receive(b.packet))return 0;
+        *out={view(b.packet.bytes),b.packet.pts,b.packet.dts,uint32_t(b.packet.key)};
+        return 1;
+    });
+}
+GbBytes last_error(void* ctx) noexcept {return view(static_cast<Backend*>(ctx)->error);}
+}
+
+int main() {
+#ifndef GBE_TEST_BACKEND
     av_log_set_level(AV_LOG_ERROR);
     SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
+#endif
     try {
-        gbe::wire::Header h;gbe::wire::Bytes b;
-        if(!receive(h,b))return 0;
-        if(h.kind==gbe::wire::Probe){
-            gbe::wire::Bytes result;auto adapters=gbe::adapters();
-            if(adapters.size()>16)throw std::runtime_error("Too many adapters");
-            gbe::wire::put(result,uint32_t(adapters.size()));
-            for(const auto& a:adapters){
-                gbe::wire::put_adapter(result,a);uint32_t mask=0;std::vector<std::string> reasons;
-                for(size_t c=0;c<gbe::codecs().size();++c){
-                    std::string reason;
-                    if(a.vendor==0x1002&&gbe::probe(a,gbe::codecs()[c],reason))mask|=1u<<c;
-                    else if(reason.empty())reason="Backend not implemented";
-                    reasons.push_back(reason);
-                }
-                gbe::wire::put(result,mask);for(const auto& reason:reasons)gbe::wire::text(result,reason);
-            }
-            respond(gbe::wire::Result,result);return 0;
-        }
-        if(h.kind!=gbe::wire::Init)throw std::runtime_error("Initialization required");
-        gbe::wire::Reader r{b};auto requested=gbe::wire::get_adapter(r);
-        auto codec_id=r.text();auto settings=gbe::wire::get_settings(r);r.end();
-        auto adapters=gbe::adapters();const gbe::Adapter* selected=nullptr;
-        for(auto& a:adapters)if(a.identity==requested.identity&&a.luid==requested.luid&&a.index==requested.index)selected=&a;
-        if(!selected)throw std::runtime_error("GPU changed; restart OBS");
-        const gbe::Codec* codec=nullptr;for(auto& c:gbe::codecs())if(c.id==codec_id)codec=&c;
-        if(!codec)throw std::runtime_error("Unknown codec");
-        gbe::Encoder encoder;std::string error;
-        if(!encoder.open(*selected,*codec,settings,error))throw std::runtime_error(error);
-        gbe::wire::Bytes init;gbe::wire::put(init,uint32_t(encoder.header().size()));
-        init.insert(init.end(),encoder.header().begin(),encoder.header().end());
-        respond(gbe::wire::Result,init);
-        while(receive(h,b)){
-            gbe::wire::Bytes result;
-            if(h.kind==gbe::wire::Frame){
-                gbe::wire::Reader fr{b};int64_t pts=fr.get<int64_t>();
-                size_t pixels=size_t(settings.width)*settings.height;
-                if(b.size()!=sizeof(int64_t)+pixels*3/2)throw std::runtime_error("Invalid NV12 frame size");
-                auto y=b.data()+sizeof(int64_t);auto uv=y+pixels;
-                if(!encoder.send(y,settings.width,uv,settings.width,pts,error))throw std::runtime_error(error);
-                gbe::wire::packets(result,encoder);
-            }else if(h.kind==gbe::wire::Flush){
-                if(!encoder.flush(error))throw std::runtime_error(error);
-                gbe::wire::packets(result,encoder);
-            }else if(h.kind==gbe::wire::Stop){respond(gbe::wire::Result,result);return 0;}
-            else throw std::runtime_error("Unsupported request");
-            respond(gbe::wire::Result,result);
-        }
-        return 0;
-    }catch(const std::exception& e){
-        try{gbe::wire::Bytes b;gbe::wire::text(b,e.what());respond(gbe::wire::Failure,b);}catch(...){}
-        return 1;
-    }catch(...){return 2;}
+        Backend native;
+        const GbBackend api{&native,enumerate,adapter,probe_codec,open_encoder,submit,flush,next_packet,last_error};
+        return gb_worker_run(&api);
+    } catch(...) {return 2;}
 }

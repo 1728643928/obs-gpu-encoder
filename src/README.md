@@ -1,6 +1,6 @@
 # Native encoder modules
 
-The plugin and worker are separate Windows x64 binaries. Start with this file when changing encoder behavior.
+The plugin and worker are separate Windows x64 binaries. Both link the [Rust core](../rust/README.md). Start with this file when changing encoder behavior.
 
 | File | Responsibility / 职责 |
 | --- | --- |
@@ -11,10 +11,12 @@ The plugin and worker are separate Windows x64 binaries. Start with this file wh
 | [backend.hpp](backend.hpp) | Shared adapter, codec, settings and packet types; the backend interface. / 显卡、格式、参数和数据包接口。 |
 | [backend.cpp](backend.cpp) | DXGI discovery, device identity, D3D11 binding, AMF capability probes and encoding through OBS-provided FFmpeg DLLs. / 显卡枚举、硬件绑定、能力探测及实际编码。 |
 | [adapter-policy.hpp](adapter-policy.hpp) | Filters software and display-only indirect adapters while retaining real same-model cards. / 过滤软件及间接显示设备，保留同型号实体显卡。 |
-| [worker.cpp](worker.cpp) | Worker executable entry point; receives requests and operates its encoder instance. / 独立编码进程入口和请求处理。 |
+| [worker.cpp](worker.cpp) | Worker entry point and native backend callbacks for the Rust session. / 独立编码进程入口和原生后端回调。 |
 | [worker-client.hpp](worker-client.hpp) | Interface used by the plugin to communicate with the worker. / 插件调用编码进程的接口。 |
 | [worker-client.cpp](worker-client.cpp) | Starts and owns the worker, connects its local pipe, exchanges frames/packets, enforces timeouts and cleanup. / 进程管理、本地管道、数据交换、超时和清理。 |
-| [protocol.hpp](protocol.hpp) | Versioned wire messages, serialization and bounds checks shared by both processes. / 两端共用的协议、序列化与边界检查。 |
+| [bridge.h](bridge.h) · [bridge.hpp](bridge.hpp) | Private C ABI and C++ view and error helpers. / 两端共用的 C 接口、借用数据和错误处理。 |
+| [wire-header.hpp](wire-header.hpp) · [wire.rs](../rust/wire.rs) | Pipe header and Rust GBE1 codec. / 管道消息头和 Rust 协议实现。 |
+| [packet-delay.hpp](packet-delay.hpp) | Connects the OBS clock to the Rust delay check. / 以 OBS 时间戳调用 Rust 延迟检查。 |
 
 ## Frame path
 

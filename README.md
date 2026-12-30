@@ -204,7 +204,7 @@ Fork, create branches, modify and redistribute under the license. Forks can publ
 <details>
 <summary>Build from source</summary>
 
-Requirements: Windows x64, Node.js 22+ and Git. No Visual Studio or private SDK is required.
+This branch requires Windows x64, Node.js 22+, Git, a host linker, Rust 1.74+ with Cargo and the `x86_64-pc-windows-gnu` standard library. See the [Rust core and offline build instructions](rust/README.md).
 
 ~~~powershell
 node scripts/check-locales.mjs

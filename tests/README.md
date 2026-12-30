@@ -2,14 +2,19 @@
 
 | File | What it verifies / 验证内容 | GPU required |
 | --- | --- | --- |
-| [protocol-test.cpp](protocol-test.cpp) | Settings/UTF-8 roundtrips and malformed/oversized/truncated message rejection. / 协议往返和异常消息边界。 | No |
+| [Rust tests](../rust/tests.rs) | Protocol, session behavior, ABI sizes, GPU selection, enhanced plan, NV12 and timing. / 协议、会话、接口布局、选卡、多轨参数、画面与时序。 | No |
+| [native-shim-test.cpp](native-shim-test.cpp) | C++ callbacks with [fixture backend](fixture-backend.cpp) and a test caller. / 原生后端模拟及异常边界。 | No |
+| [rust-bridge-test.cpp](rust-bridge-test.cpp) | Rust client against the C++ reference codec, padded planes, packets and failures. / Rust 客户端与原协议的互操作。 | No |
+| [Worker fixtures](../scripts/test-worker.mjs) | Rust worker stdin/stdout with a CPU test backend. / 编码进程字节级收发和报错。 | No |
+| [packet-delay-test.cpp](packet-delay-test.cpp) | OBS clock, fractional and divided rates, missing packets. / 时间基、分数帧率、分频和缺包。 | No |
+| [protocol-test.cpp](protocol-test.cpp) | C++ reference settings/UTF-8 roundtrips and malformed/oversized/truncated message rejection. / 协议往返和异常消息边界。 | No |
 | [adapter-policy-test.cpp](adapter-policy-test.cpp) | Physical/iGPU retention, indirect/software rejection, unavailable-query behavior and identical-model real cards. / 显卡筛选策略。 | No |
 | [enhanced-output-test.cpp](enhanced-output-test.cpp) | Real-OBS plan replacement, frame rates, recording isolation and blocked fallback; optional rendered three-track hardware mode. / 增强广播接管回归及可选三路实机编码。 | No by default; AMD for hardware mode |
 | [backend-smoke.cpp](backend-smoke.cpp) | Direct backend capabilities and encoding behavior. / 直接调用后端的能力及编码测试。 | Yes, AMD |
 | [worker-smoke.cpp](worker-smoke.cpp) | Actual worker path: 300 frames, packet/timestamp/keyframe checks and changed-LUID rejection. / 独立进程完整编码链路与设备身份拒绝。 | Yes, AMD |
 | [lockfile.cpp](lockfile.cpp) | Holds a fixture file with an exclusive Win32 handle so installer refusal can be tested. / 为安装器占用保护提供文件锁。 | No |
 
-**node scripts/build.mjs --download-obs --tests** builds the harnesses and runs CPU-only protocol, adapter and enhanced-routing tests. Hardware smoke tests are run explicitly on an appropriate machine; hosted CI success alone does not prove hardware encoding or game performance.
+The [offline Windows build](../rust/README.md#offline-builds-and-checks) with **--tests** builds the harnesses and runs CPU-only Rust, protocol, adapter and enhanced-routing tests. Hardware smoke tests are run explicitly on an appropriate machine; hosted CI success alone does not prove hardware encoding or game performance.
 
 The JavaScript [installer test](../scripts/test-installer.mjs) uses the lock helper and disposable OBS-layout fixtures. Fixture DLL placeholders are never loaded. Installation tests do not replace an OBS runtime test.
 

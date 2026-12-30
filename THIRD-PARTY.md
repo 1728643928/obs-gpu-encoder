@@ -11,6 +11,7 @@ The [project homepage](README.md#acknowledgements-and-sources) gives a visible s
 | OBS Studio 33.0.0 | Encoder headers and host API; its AMF implementation was consulted during development. OBS owns rendering, audio and stream publishing. | [Tagged source](https://github.com/obsproject/obs-studio/tree/33.0.0) |
 | FFmpeg n8.0 | Headers; dynamically links OBS-provided libavcodec 62 and libavutil 60 for AMF encoding and D3D11 hardware contexts. | [Tagged source](https://github.com/FFmpeg/FFmpeg/tree/n8.0) |
 | AMD AMF runtime | Hardware encoding, supplied by the installed display driver and used through FFmpeg. AMD's official guide was a device-selection and validation reference. | [AMF](https://github.com/GPUOpen-LibrariesAndSDKs/AMF) · [FFmpeg/AMF guide](https://github.com/GPUOpen-LibrariesAndSDKs/AMF/wiki/FFmpeg%20and%20AMF%20HW%20Acceleration) |
+| Rust standard library | Linked statically in the Rust branch. The crate has no external Cargo dependencies. Check the matching toolchain notices before redistribution. | [Rust sources](https://github.com/rust-lang/rust/tree/1.74.0/library) · [Licensing](https://github.com/rust-lang/rust/blob/1.74.0/COPYRIGHT) |
 | Zig 0.14.1 | Portable Clang/LLD, MinGW headers and statically linked C/C++ runtime components. | [Pinned toolchain](https://github.com/ziglang/zig/tree/0.14.1) |
 
 Specific implementation/API reference points:

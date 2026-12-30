@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #include "enhanced-output.hpp"
 #include <obs-module.h>
-#include <algorithm>
+#include "bridge.hpp"
 #include <cstring>
 #include <memory>
 #include <stdexcept>
@@ -19,15 +19,15 @@ struct EncoderRelease {void operator()(obs_encoder_t* p)const {if(p)obs_encoder_
 struct OutputRelease {void operator()(obs_output_t* p)const {if(p)obs_output_release(p);}};
 using Output=std::unique_ptr<obs_output_t,OutputRelease>;
 struct DataRelease {void operator()(obs_data_t* p)const {if(p)obs_data_release(p);}};
-using Encoder=std::unique_ptr<obs_encoder_t,EncoderRelease>;
+using EncoderRef=std::unique_ptr<obs_encoder_t,EncoderRelease>;
 using Data=std::unique_ptr<obs_data_t,DataRelease>;
-struct Replacement {size_t index;Encoder original,replacement;};
+struct Replacement {size_t index;EncoderRef original,replacement;};
 bool equal(const char* a,const char* b){return a&&b&&std::strcmp(a,b)==0;}
 void block_output(obs_output_t* output,const std::string& reason) {
     if(!output||obs_output_active(output))return;
     Data settings(obs_data_create());
     obs_data_set_string(settings.get(),"failure",reason.c_str());
-    Encoder guard(obs_video_encoder_create(guard_id,"GPU Encoder Bridge blocked enhanced start",settings.get(),nullptr));
+    EncoderRef guard(obs_video_encoder_create(guard_id,"GPU Encoder Bridge blocked enhanced start",settings.get(),nullptr));
     if(guard) {
         auto first=obs_output_get_video_encoder(output);
         obs_encoder_set_video(guard.get(),first?obs_encoder_parent_video(first):nullptr);
@@ -45,23 +45,23 @@ bool companion_output(void* context,obs_output_t* output) {
         static_cast<std::vector<Output>*>(context)->emplace_back(obs_output_get_ref(output));
     return true;
 }
-Data translated_settings(obs_encoder_t* original) {
+// The SDK owns the settings and enum values. Rust validates the selected
+// identity, codec and rendition parameters and returns an index into bindings.
+Data translated_settings(obs_encoder_t* original,const std::string& adapter,
+                         const std::vector<GbBinding>& bindings,bool hdr,size_t& binding) {
     Data input(obs_encoder_get_settings(original)),out(obs_data_create());
+    const GbTrack track{
+        view(adapter),view(obs_get_encoder_codec(obs_encoder_get_id(original))),
+        view(obs_data_get_string(input.get(),"rate_control")),view(obs_data_get_string(input.get(),"quality")),
+        obs_data_get_int(input.get(),"bitrate"),obs_data_get_int(input.get(),"keyint_sec"),int32_t(hdr)
+    };
+    GbPlan plan{};
+    check_rust(gb_plan_track(bindings.data(),bindings.size(),&track,&plan));
+    binding=plan.binding;
     obs_data_apply(out.get(),input.get());
-    const char* rc=obs_data_get_string(input.get(),"rate_control");
-    if(equal(rc,"CBR")||equal(rc,"cbr"))obs_data_set_string(out.get(),"rate_control","cbr");
-    else if(equal(rc,"VBR")||equal(rc,"vbr_peak"))obs_data_set_string(out.get(),"rate_control","vbr_peak");
-    else if(rc&&*rc)throw std::runtime_error("Unsupported enhanced-broadcast rate control");
-    else obs_data_set_string(out.get(),"rate_control","cbr");
-    const char* q=obs_data_get_string(input.get(),"quality");
-    if(!equal(q,"speed")&&!equal(q,"balanced")&&!equal(q,"quality"))
-        obs_data_set_string(out.get(),"quality","balanced");
-    // Enhanced plans can include low-bitrate lower-resolution renditions.
-    auto bitrate=obs_data_get_int(input.get(),"bitrate");
-    if(bitrate<1||bitrate>200000)throw std::runtime_error("Invalid enhanced-broadcast bitrate");
-    auto keyint=obs_data_get_int(input.get(),"keyint_sec");
-    if(!keyint)obs_data_set_int(out.get(),"keyint_sec",2);
-    else if(keyint<1||keyint>20)throw std::runtime_error("Invalid enhanced-broadcast keyframe interval");
+    obs_data_set_string(out.get(),"rate_control",copy_text(plan.rc).c_str());
+    obs_data_set_string(out.get(),"quality",copy_text(plan.quality).c_str());
+    obs_data_set_int(out.get(),"keyint_sec",plan.keyint);
     obs_data_set_bool(out.get(),"gpu_bridge_enhanced",true);
     return out;
 }
@@ -81,24 +81,23 @@ bool route_enhanced_output(obs_output_t* output,const std::string& adapter,
     try {
         if(!output||obs_output_active(output))throw std::runtime_error("Enhanced output is unavailable or already active");
         if(adapter.empty())throw std::runtime_error("No enhanced-broadcast encoding GPU selected");
+        std::vector<GbBinding> candidates;
+        for(const auto& b:bindings)candidates.push_back({view(b.adapter_identity),view(b.codec)});
         std::vector<Replacement> tracks;
         for(size_t i=0;i<MAX_OUTPUT_VIDEO_ENCODERS;++i) {
             auto old=obs_output_get_video_encoder2(output,i);
             if(!old)continue;
             if(obs_encoder_active(old))throw std::runtime_error("Enhanced encoder is already active");
-            const char* codec=obs_get_encoder_codec(obs_encoder_get_id(old));
-            auto binding=std::find_if(bindings.begin(),bindings.end(),[&](const EnhancedBinding& b){
-                return b.adapter_identity==adapter&&equal(codec,b.codec.c_str());
-            });
-            if(binding==bindings.end())throw std::runtime_error("Selected GPU is unavailable or does not support every codec in the enhanced plan");
-            auto format=obs_encoder_get_preferred_video_format(old);
-            auto color=obs_encoder_get_preferred_color_space(old);
-            if(format==VIDEO_FORMAT_P010||format==VIDEO_FORMAT_I010||format==VIDEO_FORMAT_P216||format==VIDEO_FORMAT_P416||
-               color==VIDEO_CS_2100_PQ||color==VIDEO_CS_2100_HLG)
-                throw std::runtime_error("Enhanced plan requires unsupported HDR or 10-bit video");
-            auto settings=translated_settings(old);
+            const auto format=obs_encoder_get_preferred_video_format(old);
+            const auto color=obs_encoder_get_preferred_color_space(old);
+            const bool hdr=format==VIDEO_FORMAT_P010||format==VIDEO_FORMAT_I010||
+                format==VIDEO_FORMAT_P216||format==VIDEO_FORMAT_P416||
+                color==VIDEO_CS_2100_PQ||color==VIDEO_CS_2100_HLG;
+            size_t target=0;
+            auto settings=translated_settings(old,adapter,candidates,hdr,target);
+            const auto& binding=bindings.at(target);
             std::string name="GPU Encoder Bridge enhanced track "+std::to_string(i);
-            Encoder replacement(obs_video_encoder_create(binding->encoder_id.c_str(),name.c_str(),settings.get(),nullptr));
+            EncoderRef replacement(obs_video_encoder_create(binding.encoder_id.c_str(),name.c_str(),settings.get(),nullptr));
             if(!replacement)throw std::runtime_error("Could not create a selected-GPU enhanced encoder");
             obs_encoder_set_video(replacement.get(),obs_encoder_parent_video(old));
             obs_encoder_set_scaled_size(replacement.get(),obs_encoder_get_width(old),obs_encoder_get_height(old));
@@ -108,7 +107,7 @@ bool route_enhanced_output(obs_output_t* output,const std::string& adapter,
             obs_encoder_set_preferred_range(replacement.get(),obs_encoder_get_preferred_range(old));
             if(!obs_encoder_set_frame_rate_divisor(replacement.get(),obs_encoder_get_frame_rate_divisor(old)))
                 throw std::runtime_error("Could not preserve enhanced-track frame rate");
-            tracks.push_back({i,Encoder(obs_encoder_get_ref(old)),std::move(replacement)});
+            tracks.push_back({i,EncoderRef(obs_encoder_get_ref(old)),std::move(replacement)});
         }
         if(tracks.empty())throw std::runtime_error("Enhanced plan has no video encoders");
         std::vector<Output> companions;obs_enum_outputs(companion_output,&companions);

@@ -11,8 +11,11 @@ const output=path.join(root,'release');await fs.mkdir(output,{recursive:true});
 const prefix='GPU-Encoder-Bridge-'+version;
 const git=(...args)=>{const r=spawnSync('git',args,{cwd:root,encoding:'utf8',windowsHide:true});if(r.error||r.status!==0)throw r.error||Error(r.stderr);return r.stdout.trim();};
 const source=git('ls-files','-z').split('\0').filter(Boolean).sort();
-for(const required of ['version.json','installer/setup.iss','scripts/build.mjs','src/plugin.cpp','LICENSE'])if(!source.includes(required))throw Error('Stage all source files before packaging: '+required);
-for(const name of source)if(/^(?:build|dist|release|work)\/|\.(?:dll|exe|pdb|log|flv|mkv|h264)$/i.test(name))throw Error('Unexpected file in source: '+name);
+const requiredFiles=['version.json','installer/setup.iss','scripts/build.mjs','src/plugin.cpp','LICENSE',
+ 'Cargo.toml','Cargo.lock','scripts/rust-core.mjs','scripts/test-worker.mjs','src/bridge.h','src/bridge.hpp',
+ 'src/wire-header.hpp',...(await fs.readdir(path.join(root,'rust'))).filter(s=>s.endsWith('.rs')).map(s=>'rust/'+s)];
+for(const required of requiredFiles)if(!source.includes(required))throw Error('Stage all source files before packaging: '+required);
+for(const name of source)if(/^(?:build|dist|release|work|target)\/|\.(?:dll|exe|pdb|log|flv|mkv|h264|rlib|a|obj)$/i.test(name))throw Error('Unexpected file in source: '+name);
 const table=Array.from({length:256},(_,i)=>{for(let j=0;j<8;j++)i=(i&1)?0xedb88320^(i>>>1):i>>>1;return i>>>0;});
 function crc(bytes){let c=0xffffffff;for(const b of bytes)c=table[(c^b)&255]^(c>>>8);return (c^0xffffffff)>>>0;}
 async function zip(destination,entries){

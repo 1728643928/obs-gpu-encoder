@@ -1,10 +1,12 @@
 # Build and release scripts
 
-Run commands from the repository root using Node.js 22+ on Windows x64. See the [main README](../README.md) for the complete build sequence.
+Run commands from the repository root using Node.js 22+ on Windows x64. See [Rust build prerequisites](../rust/README.md#offline-builds-and-checks) for the required GNU target and offline build sequence.
 
 | Script | Responsibility / 职责 |
 | --- | --- |
-| [build.mjs](build.mjs) | Downloads pinned inputs, builds the plugin/worker, copies resources and optionally builds/runs unit tests. / 主构建、依赖校验、资源复制和单元测试。 |
+| [rust-core.mjs](rust-core.mjs) | Runs offline Cargo tests and produces the Rust archive and link flags. / 运行离线测试并生成 Rust 静态库和链接参数。 |
+| [test-core.mjs](test-core.mjs) · [test-worker.mjs](test-worker.mjs) | Linux x64 regression runner and portable worker byte fixtures. / Linux 回归测试与跨平台进程协议用例。 |
+| [build.mjs](build.mjs) | Uses cached inputs or downloads missing inputs unless `--offline` is set, builds the plugin/worker, copies resources and optionally builds/runs unit tests. / 主构建、依赖校验、资源复制和单元测试。 |
 | [build-installer.mjs](build-installer.mjs) | Obtains the pinned Inno Setup compiler and builds the five-language setup EXE. / 构建五语 EXE 安装器。 |
 | [check-locales.mjs](check-locales.mjs) | Checks five-language key parity and translation keys referenced by the plugin/installer. / 检查五语资源键及引用是否完整。 |
 | [test-installer.mjs](test-installer.mjs) | Installs/uninstalls disposable fixtures in five languages; tests retained files, invalid targets and file locks. / 五语安装卸载、文件保留、错误路径及占用保护测试。 |

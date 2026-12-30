@@ -26,7 +26,7 @@ The worker isolates AMF initialization and driver state from OBS and other plugi
 
 backend.hpp separates adapter discovery, codec descriptions, settings and encoded packets. Additional vendor backends should keep explicit device binding and capability tests. Avoid presenting all codecs solely from vendor/model names. New settings require matching worker protocol validation and OBS properties/defaults.
 
-protocol.hpp is a private versioned Windows-x64 wire format. Change its magic/version when changing incompatible layouts. Worker and plugin must come from the same release.
+The [Rust core](../rust/README.md) owns the client, worker session and selection policies. [wire.rs](../rust/wire.rs) implements the private Windows x64 GBE1 format. The [native header](../src/wire-header.hpp) supplies the same 16-byte envelope for overlapped I/O. Change its magic/version when changing incompatible layouts. Worker and plugin must come from the same release.
 
 ## Enhanced broadcasting
 
